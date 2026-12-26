@@ -17,9 +17,10 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { runBuilder, runDesigner, runNarrator, runPlayer, runReviewer, turnContext, type BuilderBrief } from './agents';
-import { runCutsceneDirector, runGameMaster } from './gm-agents';
+import { makeFilm } from './film';
+import { runGameMaster } from './gm-agents';
 import { applyGameOp, describeGame, gameFromEvents } from '../shared/game';
-import { CUTSCENE_TIERS, validateCutscene, type Cutscene } from '../shared/cutscene';
+import { CUTSCENE_TIERS } from '../shared/cutscene';
 import { Capture } from './capture';
 import { checkWorld } from './check';
 import { applyEvent, applyOp, cloneWorld, emptyWorld, LIMITS, worldFromEvents } from '../shared/world';
@@ -352,7 +353,7 @@ async function gameMasterStep(turn: number, move: PlayerEvent, humanRuling: stri
   return ev;
 }
 
-/** A cutscene after every turn: validated against its tier, with stills rendered for the record. */
+/** A cutscene after every turn, filmed and reviewed by the Cutscene Director. */
 async function cutsceneStep(turn: number, gm: GameMasterEvent | null) {
   const rand = seededRandom(`breakthrough:${turn}`)();
   const lastCut = [...events].reverse().find((e): e is CutsceneEvent => e.type === 'cutscene');
@@ -361,49 +362,15 @@ async function cutsceneStep(turn: number, gm: GameMasterEvent | null) {
   const breakthrough = canBreak && nominated ? nominated : null;
   if (breakthrough) { breakthroughsUsed++; reviewBreakthrough = ''; }
   const cutTier = Math.min(CUTSCENE_TIERS.length - 1, (tiered ? tier : 4) + (breakthrough ? 2 : 0));
-  const known = { entities: new Set(Object.keys(state.entities)), components: new Set(Object.keys(state.components)) };
-  const sceneText = [
-    `Wanderer at [${state.avatar.at.map((v) => Math.round(v * 10) / 10).join(', ')}], facing ${state.avatar.facing}° (0 = north = -Z)`,
-    `Environment: ${JSON.stringify(state.env)}`,
-    `Components: ${Object.values(state.components).map((c) => `${c.name} (${c.doc})`).join('; ')}`,
-    `Entities:\n${Object.values(state.entities).map((e) => `- ${e.id} · ${e.component} at [${e.at.map((v) => Math.round(v * 10) / 10).join(', ')}] rot ${e.rotation} scale ${e.scale}${e.fact ? ` · ${state.facts[e.fact]?.description.slice(0, 80) ?? e.fact}` : ''}`).join('\n')}`,
-  ].join('\n');
-  let feedback: string | null = null;
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    let out: { notes: string; cutscene: Cutscene };
-    try {
-      out = await runCutsceneDirector(run.model, turn, events, state, sceneText.slice(0, 40_000), lastShot, cutTier, breakthrough, feedback);
-      run.calls++;
-    } catch (err) {
-      console.warn(`  cutscene failed: ${(err as Error).message}`);
-      return;
-    }
-    const cs = out.cutscene;
-    const problems = validateCutscene(cs, cutTier, known);
-    const stills: string[] = [];
-    if (!problems.length) {
-      const times = [0.15, 0.5, 0.85].map((f) => Math.round(cs.duration * f * 10) / 10);
-      for (const [k, t] of times.entries()) {
-        const file = `shots/turn-${pad(turn)}-cut-${k + 1}.jpg`;
-        const res = await capture.renderCutscene(state, cs, t, join(dir, file));
-        problems.push(...res.errors.map((e) => `render at ${t}s: ${e}`));
-        stills.push(file);
-      }
-    }
-    if (!problems.length || attempt === 2) {
-      if (problems.length && !stills.length) {
-        record({ turn, type: 'system', message: `Cutscene skipped: ${problems.slice(0, 3).join('; ')}`, ts: now() });
-        console.log(`  cutscene skipped: ${problems.join('; ')}`);
-        return;
-      }
-      const ev: CutsceneEvent = { turn, type: 'cutscene', cutscene: cs, tier: cutTier, breakthrough, notes: out.notes, stills, problems, ts: now() };
-      record(ev);
-      console.log(`  cutscene${breakthrough ? ' ★ BREAKTHROUGH' : ''}: ${cs.duration}s, ${cs.shots.length} shots · ${out.notes}`);
-      return;
-    }
-    feedback = problems.map((p) => `- ${p}`).join('\n');
-    console.log(`  cutscene attempt ${attempt} problems:\n${feedback}`);
+  const out = await makeFilm({ model: run.model, turn, events, state, shot: lastShot, tier: cutTier, breakthrough, capture, dir, onCall: () => run.calls++ });
+  if (!out.film) {
+    record({ turn, type: 'system', message: `Cutscene skipped: ${out.problems.slice(0, 3).join('; ')}`, ts: now() });
+    console.log(`  cutscene skipped: ${out.problems.join('; ')}`);
+    return;
   }
+  const { cutscene: cs, notes, stills } = out.film;
+  record({ turn, type: 'cutscene', cutscene: cs, tier: cutTier, breakthrough, notes, stills, problems: out.problems, ts: now() } satisfies CutsceneEvent);
+  console.log(`  cutscene${breakthrough ? ' ★ BREAKTHROUGH' : ''}: ${cs.duration}s, ${cs.shots.length} shots · ${notes}`);
 }
 
 try {

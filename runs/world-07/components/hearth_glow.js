@@ -1,0 +1,10 @@
+// small steady amber-cream lamplight round the statue man: very faint clear cream veil about 3 m across, camera-facing, and a few slow gold motes that stay inside the pool; no steam, no breathing; origin on the ground at the centre of the friends, unrotated; the light on the stone is in black_stone_plain; no params
+export function build(T,p,c){let g=new T.Group,NL=String.fromCharCode(10),e={value:0},
+h=`#define Sm smoothstep
+uniform float e;varying vec2 w;
+float hs(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+`,
+add=(n,q,f,ro)=>{let m=new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:2,fog:false,blending:2});m.onBeforeCompile=s=>{s.uniforms.e=e;s.vertexShader=h+s.vertexShader.replace('void main() {','$&w=uv;vec3 og=modelMatrix[3].xyz,RT=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));').replace('#include <begin_vertex>','$&'+NL+q);s.fragmentShader=h+s.fragmentShader.replace('#include <color_fragment>','$&'+NL+'{vec3 k;'+f+'diffuseColor=vec4(k,1.);}')};m.customProgramCacheKey=_=>'hearthglow5'+f;let I=new T.InstancedMesh(new T.PlaneGeometry(1,1),m,n),M=new T.Matrix4;for(let i=0;i<n;i++)I.setMatrixAt(i,M);I.frustumCulled=false;I.renderOrder=ro;g.add(I)};
+add(1,'transformed=RT*position.x*4.4+vec3(0.,(position.y+.5)*2.6,-.35);','vec2 q=vec2((w.x-.5)*4.4,w.y*2.6-.75);float l=length(q);k=vec3(1.,.70,.42)*(.085*exp(-l*l*2.4)+.014*exp(-l*1.4))*Sm(2.1,.8,l)*Sm(0.,.25,w.y);',3);
+add(18,'{float a=float(gl_InstanceID),k=fract(hs(vec2(a,1.))+e*(.014+.014*hs(vec2(a,2.)))),f=6.28318*hs(vec2(a,3.))+.3*sin(e*.12+a),R=.5+1.5*hs(vec2(a,4.));vec3 P=vec3(R*cos(f),.15+1.3*k,R*sin(f)-.2);float V=distance(P+og,cameraPosition);transformed=P+(RT*position.x+vec3(0.,position.y,0.))*(.007+V*.0018)*Sm(0.,.2,k)*Sm(1.,.6,k);}','k=vec3(1.,.70,.42)*.5*Sm(1.,.1,length(w-.5)*2.);',5);
+g.u=t=>{e.value=t};return g}export function update(o,t){o.u&&o.u(t)}

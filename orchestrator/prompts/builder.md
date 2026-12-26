@@ -62,6 +62,16 @@ export function update(obj, t, dt, p, ctx) {   // optional, called every frame; 
 
 Rules: no DOM, no imports, no network. At most 30,000 triangles per instance. Use InstancedMesh or merged geometry for repeats. Prefer emissive materials over extra lights. Each component's code must be under 20 KB.
 
+## Characters and creatures have joints
+
+People, animals and other creatures get filmed in motion after every turn, so build each one to move:
+- Give each its own entity. Model it in a neutral **standing** pose, origin on the ground between the feet, facing -Z (left is -X), limbs straight down.
+- Every joint is a THREE.Group at the pivot with `group.userData.joint = '<name>'`, holding the meshes that move with it. Nest them: shin inside leg, fore inside arm, head inside neck or spine, tip inside wing. Don't merge a whole figure into one mesh.
+- People: `spine` (holds torso, arms, head, wings), `head`, `armL/R`, `foreL/R`, `legL/R`, `shinL/R`, and `wingL/R`, `tipL/R`, `tail` where they exist. Four-legged animals: `spine` (chest, neck, head), `neck`, `head`, `tail`, `tail2`, `legFL/FR/BL/BR`, `shinFL/FR/BL/BR`.
+- To show it sitting, kneeling, crouching, lying, reaching or hugging in the story, set `root.userData.pose = 'sit'` (or `kneel`, `crouch`, `lie`, `reach`, `hug`, `wave`, `point`) on the object `build` returns (use a param). The engine poses the joints, adds breathing, and walks it when it moves. Don't sculpt the pose into the geometry, and don't rotate these joints in `update`.
+- The Wanderer's own body parts keep ids starting with `wanderer`, share the Wanderer's exact position and facing, and use the same joints.
+- When you touch an older character without joints, rebuild it with them if the budget allows.
+
 ## Detail and realism
 
 - Every fact added or changed this turn gets built or updated in **detail**: real proportions, multiple parts (a door has frame, planks, hinges, handle), surface variation (vertex colors, noise displacement, procedural textures), weathering, and small secondary objects that make it believable.

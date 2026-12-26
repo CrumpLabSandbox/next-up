@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "viewer": "vite --config viewer/vite.config.ts",
+    "live": "vite build --config viewer/vite.live.config.ts && node scripts/serve-live.mjs",
     "world": "tsx orchestrator/run.ts",
+    "recut": "tsx orchestrator/recut.ts",
     "typecheck": "tsc --noEmit",
     "selftest": "tsx orchestrator/selftest.ts",
     "build": "vite build --config viewer/vite.config.ts",

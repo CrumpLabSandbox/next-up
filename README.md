@@ -19,7 +19,7 @@ A turn is: Wanderer → Narrator → Builder → render → Designer → Builder
 
 `npm run world -- --human` (20 turns by default; extend with `--resume <id> --turns 30`). On top of the tiered three.js setup:
 - **Game Master** (each turn, after your move): rules on the move with an open, extendable set of mechanics (`shared/game.ts`: meters, clocks, inventory, quests, conditions, relations, custom kinds). It uses seeded pre-rolled dice when warranted (visible or hidden, presented as dice, coins, omens…), and every outcome fails forward. Mechanics appear only when the story earns them, from a catalog in `orchestrator/prompts/gamemaster.md`. Each mechanic appears in a HUD that starts hidden, using built-in widgets or custom ones composed from simple pieces.
-- **Cutscene Director** (after every turn): a short scripted film (`shared/cutscene.ts`: camera shots, entity and Wanderer animations, temporary props, light changes, captions, letterbox and fades). Quality limits follow the resource tier. **Breakthroughs** (nominated by the Game Master or Reviewer, or by seeded chance, capped per run) get two tiers more and a license for a striking style. The viewer plays each cutscene between turns, with a Skip button and a toggle.
+- **Cutscene Director** (after every turn): a short scripted film (`shared/cutscene.ts`): characters walk, run, leap, fly and gesture with real joints, film-only models stand in where needed, and the camera can track or ride along, with particles, light changes and captions. The Director reviews a contact sheet of its own film before it is shown. `npm run recut -- <run-id>` films a run's earlier cutscenes again. Quality limits follow the resource tier. **Breakthroughs** (nominated by the Game Master or Reviewer, or by seeded chance, capped per run) get two tiers more and a license for a striking style. The viewer plays each cutscene between turns, with a Skip button and a toggle.
 - **Role swaps:** rarely, the Game Master grants you one turn as the Narrator, Designer or Game Master while an AI walks the Wanderer. The input box changes to match.
 
 ## Tiered three.js runs (world-04, the default)
@@ -58,7 +58,19 @@ npm run selftest                             # no model calls: checks components
 npm run build                                # static site in dist/ (runs included), deployed to Pages on push to main
 ```
 
-Viewer: play/pause (space), step (← →), scrub, speed. Camera modes: **Follow** (story camera), **Orbit**, **Walk** (WASD/arrows, Shift to run, drag to look, Esc back to the story). Hover objects to see the fact they came from.
+Viewer: play/pause (space), step (← →), scrub, speed. Camera modes: **Follow** (story camera), **Orbit**, **Walk** (WASD/arrows, Shift to run, drag to look, Esc back to the story). **Expand** (V) gives the picture the whole window.
+
+The picture and the words never overlap. The 3D view has its own area. A strip below it shows cutscene captions, Game Master outcomes and the fact behind whatever you hover. The side panel holds everything you read or type: **Story** (your moves, outcomes, narration), **Game** (goals, items, meters) and **Agents** (the full log). On a phone the same parts stack, with the picture on top and your move at the bottom.
+
+## Play from your phone
+
+```bash
+npm run live                                              # builds the viewer, then serves it with live runs on 127.0.0.1:5180
+tailscale serve --bg --https=5180 http://127.0.0.1:5180   # once: makes it reachable from your own tailnet devices only
+tailscale serve --https=5180 off                          # undo
+```
+
+Then open `https://<this-mac>.<tailnet>.ts.net:5180` on the phone, with Tailscale connected. Run `npm run live` in tmux so it keeps going, and rerun it after changing viewer code. Anyone on the tailnet can submit moves, so use `serve` and not `funnel`.
 
 ## Layout
 

@@ -1,0 +1,17 @@
+// broken rim of the great mountain's summit, unrotated, origin at the summit centre on the floor (r 30 m): 42 leaning slate slabs 0.4-1.6 m high with gaps, south side left clear, and eight soft ember, turquoise, rose and violet mist sheets drifting up from beyond the edge; no params
+export function build(T,p,c){let g=new T.Group,NL=String.fromCharCode(10),{sin,cos,PI}=Math,e={value:0},r=c.range,
+h='#define Sm smoothstep'+NL+`uniform float e;varying vec2 w;varying vec3 lp;varying vec3 wp;varying float id;
+float hs(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.2;}
+vec3 CO(float t){vec3 K[4]=vec3[4](vec3(.578,.098,.042),vec3(.042,.323,.314),vec3(.434,.069,.138),vec3(.102,.065,.352));return K[int(mod(t,4.))];}
+`,
+X=(m,f,k)=>{m.onBeforeCompile=s=>{s.uniforms.e=e;s.vertexShader=h+s.vertexShader.replace('void main() {','$&w=uv;lp=position;wp=(modelMatrix*vec4(position,1.)).xyz;id=float(gl_InstanceID);');s.fragmentShader=h+s.fragmentShader.replace('#include <color_fragment>','$&'+NL+'{'+f+'}')};m.customProgramCacheKey=_=>'sumrim1'+k;return m};
+let G=new T.BoxGeometry(1,1,1,2,3,1).translate(0,.5,0).toNonIndexed(),P=G.attributes.position;
+for(let i=0;i<P.count;i++){let x=P.getX(i),y=P.getY(i),z=P.getZ(i),n=c.noise2(x*2.3+40,y*2.7+z*1.9+40)-.5,m=c.noise2(y*3.1+70,x*1.7+z*2.3+70)-.5;P.setXYZ(i,x*(1-.35*y)+.32*n,y*(1+.5*x*y)+.22*m*y,z*(1-.3*y)+.4*m)}
+G.computeVertexNormals();
+let o=new T.InstancedMesh(G,X(c.pbr('#fff',{roughness:.82,side:2}),'float n=vn(lp.xy*vec2(5.,14.)+id*7.+30.),m=vn(lp.zy*vec2(9.,31.)+id*3.+50.);vec3 D=mix(vec3(.014,.020,.042),vec3(.085,.110,.180),clamp(.6*n+.5*m-.1,0.,1.));diffuseColor.rgb=D;totalEmissiveRadiance=D*vec3(.25,.36,.72)+CO(floor(hs(vec2(floor(id+.5),4.))*4.))*.22*Sm(.35,0.,lp.y)*(.4+n);','slab'),42),d=new T.Object3D;
+for(let i=0;i<42;i++){let f=PI+(i%2?1:-1)*(.82+(PI-.82)*((i>>1)+r(.05,.6))/21),k=r(28.3,29.5),H=.4+1.2*c.rng()**1.4;d.position.set(k*sin(f),-.08,-k*cos(f));d.rotation.set(r(-.28,.2),-f+r(-.3,.3),r(-.2,.2));d.scale.set(r(.8,2.6),H,r(.35,.8));d.updateMatrix();o.setMatrixAt(i,d.matrix)}
+o.castShadow=o.receiveShadow=true;o.frustumCulled=false;g.add(o);
+let L=[];for(let i=0;i<8;i++){let f0=-1.82+.52*i+r(-.08,.08),W=r(12,20),H=r(3,4),k=r(31.5,34.5),q=new T.PlaneGeometry(1,1,12,3),{position:Q,uv:V}=q.attributes;for(let n=0;n<Q.count;n++){let u=V.getX(n),v=V.getY(n),f=f0+(u-.5)*W/k;Q.setXYZ(n,k*sin(f),-1.3+H*v,-k*cos(f));V.setX(n,u+2*i)}L.push(q)}
+let s=new T.Mesh(c.lib.mergeGeometries(L),X(new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:2,fog:false}),'float I=floor(w.x*.5+1e-4),u=clamp(w.x-2.*I,0.,1.),y=w.y,n=fb(vec2(u*4.+I*7.+20.-e*.018,y*1.3+I*3.+9.-e*.03)),n2=fb(vec2(u*12.+I*5.+40.+e*.022,y*2.4+20.-e*.05));vec3 k=mix(CO(I),CO(I+1.),.35*Sm(.6,1.,u));diffuseColor=vec4(k*(.9+.5*n2),(.12+.12*hs(vec2(I,6.)))*1.5*Sm(0.,.4,y)*Sm(1.,.30,y+.7*(n-.5)+.35*(n2-.5))*Sm(0.,.28,u)*Sm(1.,.72,u)*clamp(.1+1.5*n,0.,1.)*Sm(4.,14.,length(wp-cameraPosition)));','mist'));
+s.frustumCulled=false;s.renderOrder=2;g.add(s);
+g.u=t=>{e.value=t};return g}export function update(o,t){o.u&&o.u(t)}

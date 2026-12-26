@@ -1,0 +1,29 @@
+// living screen for the statue man's walnut head, on the head joint (same position, facing and pose; carries empty leg joints): curved glass showing his carved face laughing in coral, jade, turquoise and violet, brass bezel, one very faint sweeping coloured lamp cone along -Z (the sand carries the beam), silver bubbles fizzing from the side speaker, light; params: pose, size (1.15), lift (0.03 m)
+export function build(T,p,c){let g=new T.Group,{sin,cos,abs,PI,sign}=Math,N=2*PI,e={value:0},V3=(...a)=>new T.Vector3(...a),C=a=>new T.Color('#'+a),f=x=>sign(x)*abs(x)**.25,
+h=`#define Sm smoothstep
+uniform float e;varying vec2 w;varying vec3 lp;
+float hs(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}
+vec3 bs(float t,float s){vec3 K[4]=vec3[4](vec3(.9,.16,.08),vec3(.06,.48,.2),vec3(.03,.48,.56),vec3(.3,.12,.78));t=fract(t)*4.;int i=min(int(t),3);return mix(K[i],K[(i+1)%4],Sm(s,1.,t-float(i)));}
+#define bd(t) bs(t,.94)
+`,
+X=(f='',o,q='',m=c.pbr('#fff',{vertexColors:true,side:2,roughness:.4,...o}))=>{m.onBeforeCompile=s=>{s.uniforms.e=e;s.vertexShader=h+s.vertexShader.replace('void main() {','$&w=uv;lp=position;').replace('#include <begin_vertex>','$&\n'+q);s.fragmentShader=h+s.fragmentShader.replace('#include <color_fragment>','$&\n#define D diffuseColor.rgb\n#define E totalEmissiveRadiance\n{'+f+'}')};m.customProgramCacheKey=_=>'faceset26'+f+q;return m},
+mk=(a,b,f,k='ffffff',G=new T.PlaneGeometry(1,1,a,b),{position:P,uv:V}=G.attributes,q=[],i=0)=>{for(;i<P.count;i++){P.setXYZ(i,...f(V.getX(i),V.getY(i)));q.push(...C(k))}G.setAttribute('color',new T.Float32BufferAttribute(q,3));G.computeVertexNormals();return G},
+tb=(a,R,k,i,n,K=new T.CatmullRomCurve3(a.map(v=>V3(...v))))=>mk(i,n,(u,v)=>{let o=K.getPoint(v),t=K.getTangent(v),n=V3(.1,.1,1).cross(t).normalize();return[...o.addScaledVector(n,-cos(u*N)*R).addScaledVector(t.cross(n),sin(u*N)*R)]},k),
+BL=(q,o)=>X(q,0,o,new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:2,blending:2,fog:false})),
+sp=new T.Group,hd=new T.Group,H=new T.Group,AD=(G,m)=>{let o=new T.Mesh(G,m);o.castShadow=!m.transparent;o.receiveShadow=true;H.add(o);return o};
+sp.userData.joint='spine';sp.position.y=.74;hd.userData.joint='head';hd.position.y=.53;H.scale.setScalar(p.size||1.15);H.position.y=p.lift??.03;hd.add(H);sp.add(hd);g.add(sp);
+for(let i of[-1,1]){let s=i<0?'L':'R',a=new T.Group,b=new T.Group,o=new T.Mesh(new T.BoxGeometry(.17,.1,.32),new T.MeshBasicMaterial);a.userData.joint='leg'+s;a.position.set(i*.12,.72,0);b.userData.joint='shin'+s;b.position.y=-.34;o.position.set(0,-.33,-.05);o.visible=false;b.add(o);a.add(b);g.add(a)}
+AD(mk(20,16,(u,v,a=2*u-1,b=2*v-1)=>[a*.185,.2+b*.145,-.18-.022*(1-a*a)*(1-b*b)]),X(`vec2 u=(w-.5)*vec2(2.5,1.96);u.y+=.02*sin(e*7.);vec3 k=mix(vec3(.5,.24,.08),vec3(.02,.09,.16),Sm(.3,1.2,length(u)));
+float F=length(u/vec2(.72,.9));if(F<1.){float t=u.y*.72+.1*u.x*u.x+.55,b=fract(t*4.);k=bd(t)*(1.12-.55*F*F)*(1.+.3*dot(u,vec2(-.5,.6)))*(.86+.26*vn(vec2(u.x*9.+30.,u.y*70.+90.)));k*=1.-.5*Sm(.07,.015,min(b,1.-b));
+k*=1.-.4*Sm(.05,.0,abs(abs(u.x)-.075+.05*u.y))*Sm(.2,.0,abs(u.y+.04));k*=1.+.45*Sm(.05,0.,abs(u.x))*Sm(.24,.05,abs(u.y));
+float bl=.8-.7*step(.975,fract(e*.19));vec2 U=vec2(abs(u.x)-.3,(u.y-.22)/bl);float y=length(U/vec2(.18,.135)),lo=U.y+.09-1.6*U.x*U.x;k*=1.-.65*Sm(1.3,1.02,y);if(y<1.&&lo>0.){k=vec3(.95,.93,.88);float z=length(U-vec2(0.,.02));if(z<.1)k=mix(vec3(.02,.5,.42),vec3(.01,.14,.16),Sm(.05,.1,z));if(z<.048)k=vec3(.004);if(length(U-vec2(.035,.05))<.024)k=vec3(1.6);}
+k*=1.-.7*Sm(.035,.015,abs(u.y-.48+1.1*U.x*U.x))*Sm(.2,.16,abs(U.x));
+float up=-.2+.35*u.x*u.x,dn=-.62-.03*sin(e*7.)+3.1*u.x*u.x,m=min(up-u.y,u.y-dn);k*=1.-.7*Sm(-.05,0.,m);if(m>0.){k=vec3(.09,.012,.02);if(length((u-vec2(0.,-.6))*vec2(1.,1.4))<.19)k=vec3(.75,.16,.14);if(u.y>up-.085)k=vec3(.95,.92,.84)*(1.-.35*Sm(.44,.5,abs(fract(u.x*9.)-.5)));}
+k*=1.+.4*Sm(.16,.02,length((vec2(abs(u.x),u.y)-vec2(.44,-.1))*vec2(1.,1.3)));}
+D=vec3(.01);E=k*1.1*(1.-.25*dot(w-.5,w-.5))+vec3(.5,.7,.8)*.08*Sm(.2,.05,length((w-vec2(.2,.82))*vec2(1.,2.2)));`,{roughness:.06}));
+AD(tb([...Array(33)].map((_,n)=>[.192*f(sin(n*N/32)),.2+.152*f(cos(n*N/32)),-.178]),.009,'e0a848',8,64),X('D*=.7+.4*vn(w*12.);E=D*.15;',{metalness:.6,roughness:.3}));
+AD(mk(40,8,(u,v)=>[(.18+3.4*v)*sin(u*N),.2+(.14+1.5*v)*cos(u*N)-.7*v,-.24-9*v]),BL(`D=bs(w.x*2.+e*.03,.1)*1.2;diffuseColor.a=.018*pow(1.-w.y,1.4)*(.75+.5*vn(vec2(w.x*24.,w.y*3.-e*.2)));`,'transformed.x+=transformed.z*.3*sin(e*.35);'));
+AD(mk(1,1,(u,v)=>[(u-.5)*1.5,(v-.5)*1.5,0]),BL('float q=length(w-.5)*2.;D=mix(vec3(1.,.5,.4),vec3(.3,.8,.85),w.x);diffuseColor.a=.04*pow(Sm(1.,0.,q),1.8);','transformed=transpose(mat3(modelViewMatrix))*position+vec3(0.,.2,-.3);'));
+let F=new T.InstancedMesh(mk(1,1,(u,v)=>[u-.5,v-.5,0]),X('vec2 q=(w-.5)*2.;float R=length(q);if(R>1.)discard;D=mix(vec3(.65,.85,.9),vec3(1.),Sm(.4,.1,length(q-vec2(-.3,.35))));diffuseColor.a=.15+.7*pow(R,4.)+.7*Sm(.35,.1,length(q-vec2(-.3,.35)));',0,`{float a=float(gl_InstanceID),k=fract(e*(.35+.25*hs(vec2(a,1.)))+hs(vec2(a,4.)));transformed=transpose(mat3(modelViewMatrix))*position*(.012+.022*hs(vec2(a,2.)))*Sm(0.,.08,k)*Sm(1.,.9,k)+vec3(-.25-.12*sqrt(k)-.03*sin(e*5.+a),.12+.1*hs(vec2(a,6.))+.75*k,(hs(vec2(a,3.))-.5)*.2+.04*sin(e*4.+a*2.));}`,new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:2,fog:false})),34),M=new T.Matrix4;for(let i=0;i<34;i++)F.setMatrixAt(i,M);F.frustumCulled=false;H.add(F);
+let l=new T.PointLight('#ffc8b0',6,9,2);l.position.set(0,.35,-.7);H.add(l);
+if(p.pose)g.userData.pose=p.pose;let K=['#ff8a70','#7fe0a8','#6fdce6','#b49aff'].map(a=>new T.Color(a));g.u=t=>{e.value=t;let q=t*.3%4,i=q|0;l.color.copy(K[i]).lerp(K[(i+1)%4],q-i)};return g}export function update(o,t){o.u&&o.u(t)}

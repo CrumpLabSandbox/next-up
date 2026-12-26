@@ -21,6 +21,7 @@ export class Stage {
   modes: string[] = ['follow'];
   onKey: (key: string) => void = () => {};
   onHover: (hit: { id: string; fact: string | null } | null, x: number, y: number) => void = () => {};
+  onCaption: (text: string, style: string) => void = () => {};
   onModes: (modes: string[]) => void = () => {};
 
   constructor(private root: HTMLElement) {
@@ -38,6 +39,7 @@ export class Stage {
       } else if (frame === this.current) {
         if (m.event === 'key') this.onKey(m.key);
         if (m.event === 'hover') this.onHover(m.hit, m.x, m.y);
+        if (m.event === 'caption') this.onCaption(m.text, m.style);
         if (m.event === 'cutsceneEnd') { const r = this.cutDone; this.cutDone = null; r?.(); }
       }
     });
@@ -118,13 +120,14 @@ export class Stage {
   }
 
   /** Plays a cutscene on the current engine; resolves when it ends or is stopped. */
-  async playCutscene(cs: unknown): Promise<void> {
+  async playCutscene(cs: unknown, onStart?: () => void): Promise<void> {
     await this.chain;
     const f = this.current;
     if (!f) return;
     this.stopCutscene();
     const done = new Promise<void>((r) => (this.cutDone = r));
     await this.call(f, 'playCutscene', cs).catch(() => this.cutDone?.());
+    onStart?.();
     return done;
   }
 

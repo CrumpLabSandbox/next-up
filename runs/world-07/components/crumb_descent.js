@@ -1,0 +1,15 @@
+// last stretch of the golden crumb road, world coordinates (entity at the origin): 46 enormous glowing pastry cubes from above the crown (-25,252,372) down round the east and south of the silver tree to the tart near (-64,33,616), with sparkling crumbs; no params
+export function build(T,p,c){let g=new T.Group,e={value:0},r=c.range,V3=(...a)=>new T.Vector3(...a),
+h=`#define Sm smoothstep
+uniform float e;varying vec2 w;varying vec3 lp;varying float id;
+float hs(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.2;}
+`,
+X=(f,m,q='')=>{m.onBeforeCompile=s=>{s.uniforms.e=e;s.vertexShader=h+s.vertexShader.replace('void main() {','$&w=uv;lp=position;id=float(gl_InstanceID);').replace('#include <begin_vertex>','$&\n'+q);s.fragmentShader=h+s.fragmentShader.replace('#include <color_fragment>','$&\n#define D diffuseColor.rgb\n#define E totalEmissiveRadiance\n{'+f+'}')};m.customProgramCacheKey=_=>'cdesc1'+f+q;return m},
+I=(n,G,m,f)=>{let o=new T.InstancedMesh(G,m,n),d=new T.Object3D;for(let i=0;i<n;i++){d.rotation.set(0,0,0);d.scale.set(1,1,1);f(d,i);d.updateMatrix();o.setMatrixAt(i,d.matrix)}o.frustumCulled=false;g.add(o)},
+K=new T.CatmullRomCurve3([[-25,252,372],[72,218,410],[126,150,500],[96,72,580],[62,44,600],[42,36,580],[24,28,555],[2,24,562],[-32,27,592],[-64,33,616]].map(a=>V3(...a)));K.arcLengthDivisions=600;
+I(46,new T.BoxGeometry(1,1,1,2,4,2),X(`vec3 a=abs(lp);float J=floor(id+.5);bool tp=a.y>max(a.x,a.z);vec2 z=tp?lp.xz:a.x>a.z?lp.zy:lp.xy;float s=lp.x+lp.z,ly=lp.y*9.+.9*vn(vec2(s*3.+J*5.+30.,lp.y*3.+20.)),la=tp?.5+.5*vn(z*9.+J+20.):abs(fract(ly)-.5)*2.,n=fb(z*5.+J*3.+30.);
+D=mix(vec3(.60,.27,.055),vec3(1.,.70,.31),Sm(.05,.7,la))*(.72+.5*n);
+vec2 u=z*7.+J*2.+40.,o=floor(u);u=fract(u)-.5-.4*(vec2(hs(o),hs(o+9.))-.5);float q=.1+.2*hs(o+5.),ho=step(.45,hs(o+17.))*Sm(q,q*.7,length(u*vec2(.75,1.2)));D*=1.-.7*ho;
+float ed=max(min(a.x,a.y),max(min(a.x,a.z),min(a.y,a.z)));D*=1.+.4*Sm(.42,.5,ed);E=D*.75+vec3(1.,.46,.10)*(.55*ho+(tp?0.:.5*Sm(.35,0.,la)))*(.88+.12*sin(e*.9+J));`,c.pbr('#fff',{roughness:.7})),(d,i)=>{d.position.copy(K.getPointAt(i/46)).add(V3(r(-1,1),r(-1,1),r(-1,1)));d.rotation.set(r(-.3,.3),r(-.5,.5),r(-.3,.3));d.scale.setScalar(r(3.6,5))});
+I(220,new T.PlaneGeometry(1,1),X('float R=length(w-.5)*2.;D=vec3(1.,.62,.22)*1.3;diffuseColor.a=.85*Sm(1.,.1,R)*(.5+.5*sin(e*2.+id));',new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:2,fog:false,blending:2}),`{float a=float(gl_InstanceID),k=fract(hs(vec2(a,1.))+e*.03);transformed=(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*position.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*position.y)*(.2+.5*hs(vec2(a,2.)))+vec3((hs(vec2(a,3.))-.5)*10.,3.-k*11.,(hs(vec2(a,4.))-.5)*10.);}`),d=>d.position.copy(K.getPointAt(.3+.7*c.rng())));
+g.u=t=>{e.value=t};return g}export function update(o,t){o.u&&o.u(t)}

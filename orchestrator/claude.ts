@@ -47,13 +47,14 @@ function runOnce(opts: CallOptions): Promise<CallResult<unknown>> {
 
   return new Promise((resolve, reject) => {
     const started = Date.now();
+    const limit = opts.timeoutMs ?? 25 * 60_000; // big scenes can take the Builder well over ten minutes
     const child = spawn('claude', args, { cwd: CWD, env, stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
-      reject(new Error(`${opts.label}: timed out after ${opts.timeoutMs}ms`));
-    }, opts.timeoutMs ?? 10 * 60_000);
+      reject(new Error(`${opts.label}: timed out after ${limit / 60000} min`));
+    }, limit);
     child.stdout.on('data', (d) => (stdout += d));
     child.stderr.on('data', (d) => (stderr += d));
     child.on('error', (e) => { clearTimeout(timer); reject(e); });

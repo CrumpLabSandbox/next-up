@@ -1,0 +1,35 @@
+// worn granite slab path, unrotated, origin on the ground in the gateway opening at world (-3,0,-25): 24 irregular hollowed slabs with moss edges and cushions running 38 m along -Z and curving 3 m to +X, then a broad rounded last slab 3.4 x 3 m centred at local (3,0,-40), top about 0.05 m high, with bare speckled granite edges, five broken moss clumps, three chisel scars and a clear water film reflecting the ember and the friends' legs; contact shadows for friends at world (0,-65), (1,-65), (-1.2,-65); no params
+export function build(T,p,c){let g=new T.Group,NL=String.fromCharCode(10),{sin,cos,max,min,abs,PI}=Math,N=2*PI,e={value:0},r=c.range,B=(a,b,x)=>(x=min(1,max(0,(x-a)/(b-a))))*x*(3-2*x),AC=[.35,1.15,2.35,3.6,5.2],
+h=`#define Sm smoothstep
+uniform float e;varying vec2 w;varying vec3 lp;varying vec3 wp;varying float id;float H=0.;float rg=.85;
+float hs(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.2;}
+float BT(){return .62+.38*(.5-.5*cos(e*1.25664));}
+float sg(vec2 p,vec2 a,vec2 b){vec2 q=p-a,d=b-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));}
+`,
+X=(f,q='')=>{let m=c.pbr('#fff',{side:2,roughness:.85});m.onBeforeCompile=s=>{s.uniforms.e=e;s.vertexShader=h+s.vertexShader.replace('void main() {','$&w=uv;lp=position;id=float(gl_InstanceID);').replace('#include <begin_vertex>','$&'+NL+q+'wp=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader=h+s.fragmentShader.replace('#include <color_fragment>','$&'+NL+'{vec3 D=vec3(1.),E=vec3(0.);float fl=length(fwidth(lp)),fa=min(1.,abs(dot(normalize(vNormal+1e-5),normalize(vViewPosition))));vec3 wn=(vec4(normalize(vNormal+1e-5)*(gl_FrontFacing?1.:-1.),0.)*viewMatrix).xyz;'+f+'diffuseColor.rgb=D;totalEmissiveRadiance=E;}').replace('#include <roughnessmap_fragment>','$&'+NL+'roughnessFactor=rg;').replace('#include <normal_fragment_maps>','$&'+NL+'{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),a1=cross(sy,normal),a2=cross(normal,sx);float dt=dot(sx,a1);normal=normalize((abs(dt)+1e-9)*normal-sign(dt)*(dFdx(H)*a1+dFdy(H)*a2));}')};m.customProgramCacheKey=_=>'slabpath3'+f.length+q;return m},
+L=[],ED=[],
+slab=(cx,cz,W,D,t,ex,am,na,nv,ho,dd)=>{let ph=r(20,70),ed=(a,k)=>{let C=cos(a),S=sin(a),R=(abs(C)**ex+abs(S)**ex)**(-1/ex)*(1+am*(.26*(c.noise2(C*1.6+ph,S*1.6+ph)-.5)+.08*(c.noise2(C*6+ph,S*6+ph)-.5))),x=C*R*k*W,z=S*R*k*D;return[cx+x*cos(t)-z*sin(t),cz+x*sin(t)+z*cos(t)]},G=new T.PlaneGeometry(1,1,na,nv),{position:P,uv:V}=G.attributes;
+for(let n=0;n<P.count;n++){let a=V.getX(n)*N,v=V.getY(n),k=v<.8?v/.8*.95:.95+(v-.8)*.45,[x,z]=ed(a,k),y=v<.79?.060-ho*(1-(v/.8)**2)+.006*(c.noise2(x*4+90,z*4+190)-.5):v<.93?.052:-.04;P.setXYZ(n,x,y,z);V.setXY(n,v,dd)}
+G.computeVertexNormals();L.push(G);ED.push(ed)};
+for(let i=0;i<24;i++){let d=.2+1.62*i;slab(3*B(0,40,d)+r(-.15,.15),-d,r(.52,.88),r(.54,.63),r(-.14,.14),4,1,26,8,.026,d/50)}
+slab(3,-40,1.7,1.5,0,2.6,.35,56,12,.012,1);
+let o=new T.Mesh(c.lib.mergeGeometries(L),X(`float a=fb(lp.xz*1.4+60.),b=vn(lp.xz*11.+90.),g1=mix(.5,vn(lp.xz*34.+300.),Sm(.05,.015,fl)),g2=mix(.5,vn(lp.xz*85.+700.),Sm(.02,.006,fl)),m4=mix(.5,vn(lp.xz*43.+800.),Sm(.04,.012,fl)),la=step(.99,w.y);vec2 lc=lp.xz-vec2(3.,-40.);
+D=mix(vec3(.050,.053,.060),vec3(.20,.19,.182),clamp(.02+.65*a+.5*(g1-.5)+.4*(g2-.5)+.22*b,0.,1.));D=mix(D,vec3(.035),.6*Sm(.72,.82,g1));D=mix(D,vec3(.30,.27,.25),.35*Sm(.72,.85,g2));
+D*=1.30;{vec2 sp=lp.xz*62.;float hh=hs(floor(sp)+500.),dt=Sm(.42,.2,length(fract(sp)-.5))*Sm(.03,.010,fl);D=mix(D,hh>.93?vec3(.40,.38,.36):vec3(.02,.021,.025),dt*.65*max(step(.93,hh),step(hh,.09)));}
+float cr=Sm(.012+fl*.4,.001,abs(vn(lp.xz*1.3+20.)-.5))*Sm(.42,.58,a);D*=1.-.75*cr;
+float li=Sm(.70,.76,vn(lp.xz*5.+140.)+.12*(b-.5))*Sm(.35,.6,w.x);D=mix(D,vec3(.22,.26,.20)*(.7+.5*g1),.45*li);
+float sc=0.,cl=1.;if(la>.5){cl=0.;float an=atan(lc.y,lc.x),A[5]=float[5](${AC.map(x=>x.toFixed(2)).join()});for(int i=0;i<5;i++){float d=abs(mod(an-A[i]+9.42478,6.28318)-3.14159);cl=max(cl,Sm(.27,.12,d+.22*(vn(lp.xz*7.+20.)-.5)));}
+float sd=min(sg(lc,vec2(-.95,.72),vec2(-.58,.93)),min(sg(lc,vec2(.18,.98),vec2(.62,1.10)),sg(lc,vec2(-.30,1.02),vec2(-.06,1.21))));sc=Sm(.016+fl*.5,.003,sd+.006*(g1-.5));D*=1.-.5*sc;D+=vec3(.06,.055,.05)*Sm(.012,.004,abs(sd-.021))*Sm(.03,.01,fl);}
+float mo=Sm(.70,.92,w.x+.55*(vn(lp.xz*3.+40.)-.5)+.12*(b-.5)+.08*la)*cl,pu=mix(Sm(.64,.50,w.x+.30*(vn(lp.xz*2.3+80.)-.5)),Sm(.46,.58,vn(lp.xz*1.7+33.)+.10*(b-.5))*Sm(.80,.66,w.x),la)*(1.-mo);
+D=mix(D,mix(vec3(.014,.036,.010),vec3(.065,.110,.028),.5*b+.5*m4),mo*.9);D*=1.-.5*pu;H=(.012*b+.004*g1-.02*cr-.010*sc)*(1.-pu)+.02*mo*b;rg=mix(mix(.45,.96,mo),.06,pu);
+vec3 vw=normalize((vec4(vViewPosition,0.)*viewMatrix).xyz),rd=vec3(-vw.x,vw.y,-vw.z),EL=normalize(vec3(0.,8.,-220.)-wp);float fr=.07+.93*pow(1.-max(vw.y,0.),2.6),no=Sm(.1,-.3,rd.z),ax=atan(rd.x,-rd.z)-atan(EL.x,-EL.z);
+vec3 sk=mix(vec3(.060,.072,.105),vec3(.72,.40,.22),Sm(-.1,.9,rd.z)),RF=sk*fr*(.16+.80*pu)*(1.-.9*mo),EM=vec3(1.,.27,.05)*BT()*no*fr*(.10+.62*pu)*(.18+1.4*exp(-ax*ax*700.))*(1.-.9*mo)*(.8+.4*vn(lp.xz*vec2(9.,3.)+vec2(e*.6,20.)));
+float ct=0.;if(la>.5){vec2 F[3]=vec2[3](vec2(0.,-65.03),vec2(1.,-65.03),vec2(-1.2,-65.08));vec3 LC[3]=vec3[3](vec3(.02,.13,.14),vec3(.13,.065,.028),vec3(.16,.085,.045));
+for(int i=0;i<3;i++){vec2 f=(wp.xz-F[i])*vec2(.8,1.);float l=dot(f,f);ct+=.55*exp(-l/.09)+.35*exp(-l/.03);
+vec2 m=normalize(cameraPosition.xz-F[i]+1e-4);float dn=dot(rd.xz,m),t=dot(F[i]-wp.xz,m)/(abs(dn)<1e-3?1e-3:dn);if(t>0.){float y=rd.y*t,x=abs(abs(dot(wp.xz+rd.xz*t-F[i],vec2(m.y,-m.x)))-.10),lg=Sm(.085,.050,x)*Sm(.95,.75,y)*pu;RF=mix(RF,LC[i]*(.25+.75*fr),lg*.8);EM*=1.-.8*lg;}}}
+E=D*vec3(.16,.18,.24)+RF+EM;ct=1.-.85*min(ct,1.);D*=ct;E*=ct;`));
+o.receiveShadow=true;o.frustumCulled=false;g.add(o);
+let q=new T.InstancedMesh(new T.SphereGeometry(1,9,4,0,N,0,PI/2),X('float n=vn(lp.xz*13.+id*5.+30.)*.5+.5*vn(lp.xy*37.+60.);D=mix(vec3(.012,.034,.010),vec3(.065,.115,.030),n*(.4+.7*lp.y));H=.008*n;rg=.97;E=D*vec3(.2,.22,.24)+vec3(1.,.72,.42)*.6*step(.965,hs(floor(lp.xz*18.)+id*3.+90.))*Sm(0.,.6,wn.z+.3*wn.y)*(.5+.5*sin(e*1.2+id+lp.x*30.))+vec3(1.,.36,.10)*.05*BT()*Sm(0.,.9,-wn.z);','transformed*=.85+.35*vn(position.xz*3.+float(gl_InstanceID)*7.+20.);'),130),d=new T.Object3D;
+for(let i=0;i<130;i++){let k=i<120?i/5|0:24,s=i<120?r(.05,.13):r(.04,.085),[x,z]=ED[k](i<120?r(0,N):AC[i%5]+r(-.13,.13),r(.97,1.03));d.position.set(x,-.005,z);d.rotation.set(0,r(0,N),0);d.scale.set(s,min(.075,s*r(.5,.8)),s*r(.7,1.2));d.updateMatrix();q.setMatrixAt(i,d.matrix)}
+q.receiveShadow=true;q.frustumCulled=false;g.add(q);
+g.u=t=>{e.value=t};return g}export function update(o,t){o.u&&o.u(t)}

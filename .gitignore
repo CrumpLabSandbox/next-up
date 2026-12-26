@@ -1,6 +1,17 @@
 node_modules/
 dist/
+dist-live/
 .DS_Store
 *.log
 runs/_selftest/
 work/
+
+# movie test renders
+movie/pip-test/frames/
+movie/minute-*/frames/
+movie/minute-*/voice/
+movie/**/*.wav
+movie/**/*.mp4
+movie/pip-test/*.mp4
+movie/pip-test/*.wav
+movie/pip-test/voice/

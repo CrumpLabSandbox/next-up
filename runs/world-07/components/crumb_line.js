@@ -1,0 +1,14 @@
+// near end of the Crumb Road seen in the open zip: thirty bright square golden pastry crumbs hanging in a small S-curve that climbs and shrinks into the opening, with lamp-like glints; same position as open_zip part 1, unrotated; no params
+export function build(T,p,c){let g=new T.Group,NL=String.fromCharCode(10),{sin}=Math,e={value:0},n=30,
+h=`#define Sm smoothstep
+uniform float e;varying vec2 w;varying vec3 lp;varying float id;
+float hs(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}
+`,
+pos=i=>{let v=i/(n-1);return[1.9*sin(v*4.4+.5)*(1-.6*v),1.4+8.2*v,-1.5+1.0*v,.44*(1-.76*v)]},
+m=c.pbr('#fff',{roughness:.7});m.onBeforeCompile=s=>{s.uniforms.e=e;s.vertexShader=h+s.vertexShader.replace('void main() {','$&w=uv;lp=position;id=float(gl_InstanceID);');s.fragmentShader=h+s.fragmentShader.replace('#include <color_fragment>','$&'+NL+'{float a=vn(vec2(lp.y*26.+2.*vn(lp.xz*5.+id+20.),lp.x*4.+lp.z*4.+id*3.+20.)),b=vn(lp.xy*17.+lp.z*13.+id*5.+60.);vec2 q=abs(w-.5);float ed=Sm(.36,.5,max(q.x,q.y));vec3 D=mix(vec3(.60,.27,.06),vec3(1.,.70,.28),a)*(1.-.6*Sm(.70,.82,b));diffuseColor.rgb=D;totalEmissiveRadiance=D*vec3(1.,.72,.36)*(1.1+.5*ed+.15*sin(e*.9+id));}')};m.customProgramCacheKey=_=>'crumbline1';
+let o=new T.InstancedMesh(new T.BoxGeometry(1,1,1,3,3,3),m,n),d=new T.Object3D,b=new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:2,fog:false});
+b.onBeforeCompile=s=>{s.uniforms.e=e;s.vertexShader=h+s.vertexShader.replace('void main() {','$&w=uv;id=float(gl_InstanceID);').replace('#include <project_vertex>','vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float S=length(instanceMatrix[0].xyz);mvPosition.z+=S;mvPosition.xy+=position.xy*(S*2.6+(-mvPosition.z)*.007);gl_Position=projectionMatrix*mvPosition;');s.fragmentShader=h+s.fragmentShader.replace('#include <color_fragment>','$&'+NL+'{vec2 a=abs(w-.5)*2.;float R=length(a);diffuseColor=vec4(vec3(1.,.62,.20)*(.55*exp(-R*4.)+.5*exp(-a.x*30.)*exp(-a.y*5.)+.5*exp(-a.y*30.)*exp(-a.x*5.))*Sm(1.,.5,R)*(.8+.2*sin(e*1.7+id*2.3)),1.);}')};b.customProgramCacheKey=_=>'crumblineb1';
+let q=new T.InstancedMesh(new T.PlaneGeometry(1,1),b,n);
+for(let i=0;i<n;i++){let[x,y,z,s]=pos(i);d.position.set(x,y,z);d.rotation.set(c.range(-.25,.25),c.range(-.6,.6),c.range(-.2,.2));d.scale.set(s,s,s);d.updateMatrix();o.setMatrixAt(i,d.matrix);q.setMatrixAt(i,d.matrix)}
+o.frustumCulled=q.frustumCulled=false;q.renderOrder=5;g.add(o,q);
+g.u=t=>{e.value=t;g.children[0].position.y=g.children[1].position.y=.05*sin(t*.5)};return g}export function update(o,t){o.u&&o.u(t)}

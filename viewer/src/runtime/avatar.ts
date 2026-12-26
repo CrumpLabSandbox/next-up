@@ -1,6 +1,8 @@
 // The wanderer: a small low-poly figure that walks between story positions.
 import * as THREE from 'three';
 import type { Vec3 } from '../../../shared/types';
+import type { Act } from '../../../shared/cutscene';
+import { Rig, type Motion } from './rig';
 
 const WALK_SPEED = 2.6;
 const TURN_SPEED = 5;
@@ -27,6 +29,9 @@ export class Avatar {
   private speed = 0;
   /** True while the figure is being driven by the viewer (walk mode). */
   manual = false;
+
+  private rig: Rig;
+  private figure = new THREE.Group();
 
   constructor() {
     const mat = (c: string) => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.8 });
@@ -57,7 +62,11 @@ export class Avatar {
     const bag = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.12), dark);
     bag.position.set(0, 1.18, 0.26);
 
-    this.group.add(this.legL, this.legR, this.armL, this.armR, this.body, head, hood, bag);
+    const parts = { legL: this.legL, legR: this.legR, armL: this.armL, armR: this.armR };
+    for (const [n, o] of Object.entries(parts)) o.userData.joint = n;
+    this.figure.add(this.legL, this.legR, this.armL, this.armR, this.body, head, hood, bag);
+    this.group.add(this.figure);
+    this.rig = Rig.fromModel(this.figure)!;
     this.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; } });
   }
 
@@ -74,7 +83,17 @@ export class Avatar {
   snap() {
     this.group.position.copy(this.target);
     this.group.rotation.y = this.targetYaw;
+    this.figure.position.set(0, 0, 0);
+    this.figure.rotation.set(0, 0, 0);
+    this.rig.rest();
     this.speed = 0;
+  }
+
+  /** Cutscenes: limbs follow the planned motion and actions. */
+  perform(m: Motion, acts: Act[], t: number, bearing: (id: string) => number | null) {
+    this.figure.position.set(0, 0, 0);
+    this.figure.rotation.set(0, 0, 0);
+    this.rig.pose(this.figure, m, acts, t, 0, bearing);
   }
 
   /** Walk mode: move along a world-space direction (unit or zero). */

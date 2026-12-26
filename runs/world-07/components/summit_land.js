@@ -1,0 +1,32 @@
+// wide world; params: part 1 valley+river, 3 orchard groves (300 distant trees), 5 valley mist
+export function build(T,p,c){let g=new T.Group,{sin,cos,max,min,abs,hypot}=Math,N=6.2832,e={value:0},r=c.range,U={vertexColors:false},
+C=(a,b,t,k=new T.Color('#'+a))=>b?k.lerp(C(b),t):k,B=(a,b,x)=>(x=min(1,max(0,(x-a)/(b-a))))*x*(3-2*x),
+h='#define Sm smoothstep\nuniform float e;varying vec2 w;varying vec3 lp;vec3 nb=vec3(0);float hs(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.2;}\n',
+X=(f='',o,q='',m=c.pbr('#fff',{vertexColors:true,side:2,roughness:.9,...o}))=>{m.onBeforeCompile=s=>{s.uniforms.e=e;s.vertexShader=h+s.vertexShader.replace('void main() {','$&w=uv;lp=position;').replace('#include <begin_vertex>','$&\n'+q);s.fragmentShader=h+s.fragmentShader.replace('#include <color_fragment>','$&\n#define D diffuseColor.rgb\n#define E totalEmissiveRadiance\n{'+f+'}').replace('#include <normal_fragment_maps>','$&\nnormal=normalize(normal+(viewMatrix*vec4(nb,0.)).xyz);')};m.customProgramCacheKey=_=>'sl'+f+q;return m},
+BM=o=>new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:2,fog:false,...o}),
+S=(a,b,f,m=X(),G=new T.PlaneGeometry(1,1,a,b),{position:P,uv:V}=G.attributes,k=[],i=0,o=new T.Mesh(G,m))=>{for(;i<P.count;i++){let[x,y,z,q=[1,1,1]]=f(V.getX(i),V.getY(i));P.setXYZ(i,x,y,z);k.push(...q)}G.setAttribute('color',new T.Float32BufferAttribute(k,3));G.computeVertexNormals();o.receiveShadow=true;g.add(o);return o},
+I=(n,G,m,f)=>{let o=new T.InstancedMesh(G,m,n),d=new T.Object3D,i=0;for(;i<n;i++){let q=f(d,i);d.updateMatrix();o.setMatrixAt(i,d.matrix);o.setColorAt(i,q)}o.receiveShadow=true;o.frustumCulled=false;g.add(o);return o},
+RZ=x=>-200+25*sin((x+600)*.015),WZ=x=>45*sin(x/210+1)+20*sin(x/83);
+[0,
+_=>{let n2=(x,z,s)=>c.noise2(x/s+40,z/s+40);
+S(64,30,(u,v,r=2600*v**1.6,x=-sin(u*N)*r,z=cos(u*N)*r)=>{let n=n2(x,z,420)*.55+n2(x,z,210)*.3+n2(x,z,100)*.15,l=B(900,600,abs(x-230)-max(0,-1150-z)*.5),H=B(850,1250,r)*(60+120*B(.25,.75,n))*(1-l*B(-700,-900,z))*B(150,400,max(abs(x+670),abs(z+555)-350)),y=H-1.5*min(5,r/25|0),s=l*B(-1000,-1250,z);return[x,y+(-40-y)*s,z,C('46667f','86a4bd',B(900,2300,r))]},
+X('vec2 q=lp.xz;float R=length(q),n=fb(q/120.),m=fb(q/15.),rd=abs(q.y+200.-25.*sin((q.x+600.)*.015)),s=(q.y+45.*sin(q.x/210.+1.)+20.*sin(q.x/83.))/40.,i=floor(s),f=fract(s),t=q.x/190.+hs(vec2(i,3))*7.,j=floor(t),px=fwidth(s)*40.,k=hs(vec2(i,j)),fine=Sm(3.,.8,px);'+
+'vec3 F=mix(vec3(.296,.178,.05),vec3(.552,.323,.076),k*.7+.3*m);if(k>.84)F=vec3(.14,.165,.035);else if(k<.12)F=vec3(.2,.115,.05);'+
+'F*=mix(.86,.62+.46*Sm(.15,.6,abs(fract(s*13.)-.5)*2.),fine)*(.7+.6*mix(.5,vn(q/3.),fine))*(.8+.4*n);'+
+'float d=min(min(f,1.-f)*40.,min(fract(t),1.-fract(t))*190.),wl=Sm(1.+px,.5,d)*min(1.,1.5/(px+.5));F*=1.-.4*Sm(6.,1.,f*40.);'+
+'F=mix(F,mix(vec3(.205,.174,.117),vec3(.06,.09,.02),Sm(.45,.6,vn(q*.4)))*(.6+.7*mix(.5,vn(q*1.5),fine)),wl);'+
+'float v=max(abs(q.x-125.)-60.,abs(q.y+300.)-90.);F=mix(F,mix(vec3(.055,.095,.018),vec3(.2,.23,.05),m)*(.65+.7*mix(.5,vn(q/2.),fine)),Sm(35.,0.,v+60.*(n-.5)));'+
+'F=mix(F,vec3(.069,.069,.025)*(.5+vn(q*.7)),Sm(36.,22.,rd+16.*(m-.5)));'+
+'float cy=abs(q.y+555.),cx=abs(q.x+670.-40.*sin((q.y+555.)*.0105));F=mix(F,vec3(.3,.1,.04)*(.6+.8*m),Sm(280.,120.,max(cx,cy-190.)+120.*(n-.5)));F=mix(F,vec3(.05,.03,.07),Sm(66.,52.,cx)*Sm(320.,290.,cy));'+
+'D=mix(F,D*(.55+.8*m),Sm(850.,1100.,R+n*200.-100.));D*=mix(1.,.6,Sm(.5,.62,fb((q-vec2(e*3.,0))/260.)));nb=vec3(.25,0,.13)+vec3(m-.5,0,n-.5)*.3;'));
+S(60,1,(u,v,x=u*1400-800)=>[x,-7,RZ(x)+20-v*40,C('7899a8')],X('vec2 q=lp.xz;float b=min(w.y,1.-w.y),n=fb(q*vec2(.05,.3)-vec2(e*.1,0)),k=vn(q*.2);if(b<.07*k)discard;float o=Sm(.03,.13,b+.05*(k-.5));D=mix(vec3(.05,.05,.02),D*(.6+.55*n),o);E=vec3(.5,.6,.68)*.4*Sm(.5,.68,n)*o;nb=vec3(n-.5,0,vn(q*1.3+e*.4)-.5)*.25;',{roughness:.22}))},
+0,
+_=>{let ok=(x,z)=>!(x>60&&x<230&&abs(z+290+12*(230-x)/150)<11||abs(x-80)<18&&z>-395&&z<-255||abs(z-RZ(x))<27||hypot(x-230,z+555)<175||abs(x+670)<170&&abs(z+555)<340||hypot(x,z)>820||hypot(x,z)<130),A=[],X0=0,s=1,w=0,i=0;
+for(;i<300;i++){let j=i%11,t=(i/11|0)%4,x,z,n=0,R=()=>{X0=r(-640,60);s=c.rng()<.5?-1:1;w=Math.floor(r(-13,4))};if(!j)R();do{if(n++)R();if(t==2){x=r(118,154);z=r(-390,-190)}else{x=X0+j*7+r(-2,2);z=t?w*40-WZ(x)+r(0,4):RZ(x)+s*(30+r(0,10))}}while(!ok(x,z)&&n<200);A.push([x,z,t==2?r(5,7):r(5,9)])}
+let G=new T.IcosahedronGeometry(1,0);G.deleteAttribute('uv');G.deleteAttribute('normal');G=c.lib.mergeVertices(G);G.setAttribute('normal',G.attributes.position.clone());
+I(300,G,X('float l=Sm(400.,120.,length(vViewPosition)),n=mix(.5,vn(lp.xz*1.5+lp.y*1.3),l),m=mix(.5,vn(lp.xy*4.+lp.z*3.),l);if(dot(normalize(vNormal),normalize(vViewPosition))<.5*vn(lp.xz*1.7+lp.yx*1.3))discard;D*=(.45+.8*n)*(.6+.8*m)*(.6+.5*Sm(-.6,.7,w.y));E=D*.06;nb=(vec3(n,m,n)-.5)*.8;',{...U,side:0},'w=position.xy;lp=(instanceMatrix*vec4(position,1.)).xyz;'),(d,i)=>{let[x,z,H]=A[i],R=H*r(.4,.5);d.position.set(x,-7.6+H*.5,z);d.rotation.set(0,r(0,6),r(-.15,.15));d.scale.set(R,H*.52,R*r(.85,1.1));return C('274d22','6b8a35',c.rng())});
+let o=I(300,new T.PlaneGeometry(1,1).rotateX(-1.5708),X('float r=length(w-.5)*2.;D=vec3(.012,.02,.012);diffuseColor.a=.62*Sm(1.,.3,r);',{...U,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),(d,i)=>{let[x,z,H]=A[i];d.position.set(x-H*.5,-7.2,z-H*.48);d.rotation.set(0,2.38,0);d.scale.set(H*2,1,H*1.05);return C('fff')});o.receiveShadow=false},
+0,
+_=>{let M=X('float a=sin(w.x*3.14)*pow(max(0.,sin(w.y*3.14)),1.5);D=vec3(.738,.791,.791);diffuseColor.a=.28*a*min(1.,.45+.9*fb(vec2(w.x*7.-e*.02,w.y*2.)));',0,'',BM({fog:true}));
+[[-60,-205,120,8],[-190,-200,170,9],[-330,-215,210,10],[-470,-190,240,11],[-540,-330,220,12],[-740,-60,260,14],[-300,-560,230,13],[-250,90,240,12]].forEach(([x,z,l,H])=>{let a=x-230,b=z+290,k=hypot(a,b);S(1,1,(u,v)=>[x-b/k*(u-.5)*l,-8+H*v,z+a/k*(u-.5)*l],M).receiveShadow=false})}][p.part]();
+g.u=t=>{e.value=t};return g}export function update(o,t){o.u&&o.u(t)}

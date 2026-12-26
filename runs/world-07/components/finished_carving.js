@@ -1,0 +1,28 @@
+// the finished 15 cm hooded figure at the centre of the gateway's gold spiral, freshly cut pale granite with a calm face (wide eyes, brow crease, smile lifting first at his left corner), raised gold right hand with sparkle, stone dust streaking the rock below; same position and rotation as old_granite part 1 (includes its lean), faces +Z; no params
+export function build(T,p,c){let g=new T.Group,G0=new T.Group,F=new T.Group,NL=String.fromCharCode(10),{abs,PI}=Math,e={value:0};G0.rotation.z=-.07;F.position.set(0,3.885,.445);G0.add(F);g.add(G0);let
+h=`#define Sm smoothstep
+uniform float e;varying vec2 w;varying vec3 lp;float H=0.;
+float hs(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}
+vec3 ST(vec3 q){float a=vn(q.xy*300.+q.z*170.+40.),b=vn(q.xy*900.+90.),s=vn(vec2(q.x*260.+q.y*500.+60.,q.z*200.+9.));return mix(vec3(.40,.375,.345),vec3(.72,.68,.62),clamp(.2+.45*a+.4*b,0.,1.))*(.86+.2*s);}
+`,
+X=(f,o={})=>{let m=c.pbr('#fff',{side:2,roughness:.8,...o});m.onBeforeCompile=s=>{s.uniforms.e=e;s.vertexShader=h+s.vertexShader.replace('void main() {','$&w=uv;lp=position;');s.fragmentShader=h+s.fragmentShader.replace('#include <color_fragment>','$&'+NL+'{vec3 D=vec3(1.),E=vec3(0.);float fa=min(1.,abs(dot(normalize(vNormal+1e-5),normalize(vViewPosition))));'+f+'diffuseColor.rgb=D;totalEmissiveRadiance=E;}').replace('#include <normal_fragment_maps>','$&'+NL+'{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),a1=cross(sy,normal),a2=cross(normal,sx);float dt=dot(sx,a1);normal=normalize((abs(dt)+1e-12)*normal-sign(dt)*(dFdx(H)*a1+dFdy(H)*a2));}')};m.customProgramCacheKey=_=>'fincarve1'+f;return m},
+A=(G,m,P=F)=>{let o=new T.Mesh(G,m);o.castShadow=o.receiveShadow=!m.transparent;P.add(o);return o},
+SM=X('D=ST(lp);H=.0010*vn(lp.xy*420.+30.);E=D*vec3(.36,.28,.22);'),GD=X('D=vec3(1.,.62,.18);E=vec3(1.,.58,.14)*(1.3+.9*pow(1.-fa,1.5));',{metalness:.7,roughness:.16}),
+FC=X(`vec2 q=lp.xy/vec2(.0182,.0222),U=vec2(abs(q.x)-.38,q.y-.14);float y=length(U/vec2(.23,.19)),dk=.75*Sm(.24,.06,abs(y-1.))+.9*Sm(.48,.36,y);
+dk=max(dk,.8*Sm(.07,.02,abs(U.y-.32+.9*U.x*U.x))*Sm(.27,.2,abs(U.x)));dk=max(dk,.65*Sm(.05,.012,abs(abs(q.x)-.045))*Sm(.13,.06,abs(q.y-.44)));
+float m=q.y+.46-(q.x>0.?1.35:.28)*q.x*q.x;dk=max(dk,.95*Sm(.07,.02,abs(m))*Sm(.44,.36,abs(q.x-.03)));dk*=step(0.,lp.z);
+D=ST(lp+.3)*1.12*(1.-.8*min(dk,1.));H=-.0012*dk;E=D*vec3(.42,.32,.24);`),
+V=(...a)=>new T.Vector3(...a),limb=(a,b,q,m)=>{let u=V(...a),v=V(...b).sub(u),l=v.length();A(new T.CapsuleGeometry(q,l,5,12).translate(0,l/2,0).applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),v.normalize())).translate(...a),m)};
+A(new T.LatheGeometry([[0,0],[.036,0],[.039,.006],[.037,.014],[.033,.05],[.028,.085],[.024,.100],[.012,.110],[0,.112]].map(a=>new T.Vector2(...a)),28),SM);
+for(let i=0;i<6;i++){let a=-1.1+.44*i;limb([.036*Math.sin(a),.008,.036*Math.cos(a)],[.027*Math.sin(a),.082,.027*Math.cos(a)],.0024,SM)}
+A(new T.SphereGeometry(.0245,24,16).scale(.98,1.16,.9).translate(0,.128,-.006),SM);A(new T.ConeGeometry(.016,.026,12).rotateX(-.7).translate(0,.150,-.016),SM);
+A(new T.TorusGeometry(.0205,.0045,10,36).scale(1,1.17,1).translate(0,.127,.010),SM);
+A(new T.SphereGeometry(.0195,36,26).scale(.95,1.15,.85),FC).position.set(0,.127,.006);
+A(new T.ConeGeometry(.0030,.0105,8).scale(1,1,.8).rotateX(-.25).translate(0,.1255,.0228),SM);
+limb([.024,.094,.004],[.036,.066,.012],.0085,SM);limb([.036,.066,.012],[.020,.052,.030],.0070,SM);A(new T.SphereGeometry(.0085,14,10).translate(.016,.050,.032),SM);
+limb([-.022,.094,.004],[-.046,.108,.012],.0085,SM);limb([-.046,.108,.012],[-.052,.140,.018],.0070,SM);
+A(new T.SphereGeometry(.0085,14,10).scale(1,1.2,.6).translate(-.053,.154,.019),GD);for(let i=0;i<4;i++)limb([-.0590+.0040*i,.160,.019],[-.0615+.0057*i,.174-.002*abs(i-1.4),.020],.0018,GD);limb([-.046,.153,.020],[-.0405,.163,.022],.0019,GD);
+let du=A(new T.PlaneGeometry(.30,.38).translate(0,3.70,.437),X('float n=vn(vec2(w.x*24.+4.*vn(w*3.)+20.,w.y*2.2+30.)),b=vn(w*vec2(90.,130.)+60.);D=vec3(.74,.70,.64)*(.8+.3*b);E=D*vec3(.25,.18,.13);diffuseColor.a=(.62*Sm(.42,.78,n)*(.45+.7*b)+.25*Sm(.75,1.,w.y)*b)*Sm(0.,.45,w.y)*Sm(1.,.94,w.y)*Sm(.5,.16,abs(w.x-.5));',{transparent:true,depthWrite:false,roughness:.95}),G0);du.renderOrder=1;
+let m=new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:2,fog:false,side:2});m.onBeforeCompile=s=>{s.uniforms.e=e;s.vertexShader=h+s.vertexShader.replace('void main() {','$&w=uv;').replace('#include <begin_vertex>','$&'+NL+'{vec3 O=vec3(-.053,.158,.05);float V=distance((modelMatrix*vec4(O,1.)).xyz,cameraPosition);transformed=O+(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*position.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*position.y)*max(.10,V*.050);}');s.fragmentShader=h+s.fragmentShader.replace('#include <color_fragment>','$&'+NL+'{vec2 a=abs(w-.5)*2.;float R=length(a),t=.75+.25*sin(e*2.3)*sin(e*1.1+1.);diffuseColor=vec4((vec3(1.,.70,.30)*(1.1*exp(-R*7.)+.9*exp(-a.x*34.)*exp(-a.y*4.5)+.9*exp(-a.y*34.)*exp(-a.x*4.5))+vec3(1.6,1.3,.8)*exp(-R*R*260.))*Sm(1.,.6,R)*t,1.);}')};m.customProgramCacheKey=_=>'fincarvespark1';
+let s=new T.Mesh(new T.PlaneGeometry(1,1),m);s.frustumCulled=false;s.renderOrder=5;F.add(s);
+g.u=t=>{e.value=t};return g}export function update(o,t){o.u&&o.u(t)}

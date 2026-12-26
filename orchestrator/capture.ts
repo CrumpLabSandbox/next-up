@@ -1,10 +1,13 @@
 // Renders world states to screenshots using the viewer's own runtime in
 // headless Chromium, so what the agents see matches what replays show.
+import { writeFileSync } from 'node:fs';
 import { createServer, type ViteDevServer } from 'vite';
 import { chromium, type Browser, type Page } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import type { WorldState } from '../shared/types';
 import type { Cutscene } from '../shared/cutscene';
+
+export interface Measure { size: number[]; low: number; figure: number; joints: string[] }
 
 const CONFIG = fileURLToPath(new URL('../viewer/vite.config.ts', import.meta.url));
 
@@ -49,6 +52,25 @@ export class Capture {
     );
     await this.page.screenshot({ path: file, type: 'jpeg', quality: 72 });
     return { errors: [...res.errors, ...this.pageErrors] };
+  }
+
+  /** Renders several moments of a cutscene as one contact sheet. */
+  async cutsceneSheet(state: WorldState, cs: Cutscene, times: number[], file: string): Promise<{ errors: string[] }> {
+    this.pageErrors = [];
+    const res = await this.page.evaluate(
+      async ([s, c, tt]) => (window as unknown as { __nextup: { cutsceneSheet(s: unknown, c: unknown, t: unknown): Promise<{ image: string; errors: string[] }> } }).__nextup.cutsceneSheet(s, c, tt),
+      [state as unknown as Record<string, unknown>, cs as unknown as Record<string, unknown>, times] as const,
+    );
+    writeFileSync(file, Buffer.from(res.image.split(',')[1], 'base64'));
+    return { errors: [...new Set([...res.errors, ...this.pageErrors])] };
+  }
+
+  /** Size and joints of every entity as built. */
+  async measure(state: WorldState): Promise<Record<string, Measure>> {
+    return this.page.evaluate(
+      async (s) => (window as unknown as { __nextup: { measure(s: unknown): Promise<Record<string, Measure>> } }).__nextup.measure(s),
+      state as unknown as Record<string, unknown>,
+    );
   }
 
   async stop() {

@@ -65,16 +65,25 @@ const CUT_SCHEMA = {
   type: 'object',
   properties: {
     notes: { type: 'string' },
-    cutscene: { type: 'object', properties: { style: { type: 'string' }, duration: { type: 'number' }, shots: { type: 'array', items: { type: 'object' } } }, required: ['style', 'duration', 'shots'], additionalProperties: true },
+    approved: { type: 'boolean' },
+    cutscene: { type: 'object', properties: { style: { type: 'string' }, duration: { type: 'number' }, shots: { type: 'array', items: { type: 'object' } } }, additionalProperties: true },
   },
   required: ['notes', 'cutscene'],
   additionalProperties: false,
 };
 
+const DAILIES = `## Review your dailies
+Look hard at the contact sheet of your draft, frame by frame, as a demanding film editor:
+- Is the subject of each shot in frame, large enough to read, and not hidden by a trunk, a figure or the ground?
+- Is any camera inside geometry, underground, or staring at an empty view?
+- Are the performers visibly doing something (stride, reach, turn, leap), or do they slide and stand like statues? Are feet on the ground, and is each body facing the way it moves?
+- Is each frame lit well enough to read, and does the last frame settle near the Wanderer's view?
+If it is good, answer with approved: true and an empty cutscene object {}. Otherwise answer with approved: false and the complete corrected cutscene (all fields, including the code of any cast).`;
+
 export async function runCutsceneDirector(
   model: string, turn: number, events: TimelineEvent[], state: WorldState, sceneText: string, shot: string | null,
-  tier: number, breakthrough: string | null, feedback: string | null,
-): Promise<{ notes: string; cutscene: Cutscene }> {
+  tier: number, breakthrough: string | null, feedback: string | null, draft: { cutscene: Cutscene; sheet: string | null } | null = null,
+): Promise<{ notes: string; approved?: boolean; cutscene: Cutscene }> {
   const L = CUTSCENE_TIERS[Math.min(tier, CUTSCENE_TIERS.length - 1)];
   const of = <T extends TimelineEvent['type']>(type: T) => [...events].reverse().find((e) => e.type === type && e.turn === turn) as Extract<TimelineEvent, { type: T }> | undefined;
   const move = of('player'), gm = of('gamemaster'), narr = of('narrator') as NarratorEvent | undefined;
@@ -84,16 +93,19 @@ export async function runCutsceneDirector(
     move ? `Wanderer: "${move.action}"` : '',
     gm ? `Game Master: ${gm.announce} | ${gm.ruling}` : '',
     narr ? `Narrator: ${narr.narration}${narr.movement ? `\nMovement: ${narr.movement}` : ''}` : '',
-    `## Your limits (cutscene tier ${tier + 1}${breakthrough ? ', BREAKTHROUGH' : ''})\nduration ≤ ${L.duration}s, shots ≤ ${L.shots}, animations ≤ ${L.animations}, props ≤ ${L.props}, env changes ≤ ${L.env}, captions ≤ ${L.captions}. Expected quality: ${L.note}.`,
+    `## Your limits (cutscene tier ${tier + 1}${breakthrough ? ', BREAKTHROUGH' : ''})\nduration ≤ ${L.duration}s, shots ≤ ${L.shots}, animations ≤ ${L.animations}, acts ≤ ${L.acts}, cast ≤ ${L.cast}, effects ≤ ${L.effects}, props ≤ ${L.props}, env changes ≤ ${L.env}, captions ≤ ${L.captions}. Expected quality: ${L.note}.`,
     breakthrough ? `## BREAKTHROUGH granted: ${breakthrough}\nMake this one unforgettable, with a striking, distinctive style.` : '',
     `## Scene\n${sceneText}`,
     past ? `## Your recent cutscenes (vary them)\n${past}` : '',
-    feedback ? `## Your previous attempt had problems\n${feedback}\nSend a corrected cutscene.` : '',
-    'The picture is the final view of this turn (where the next turn begins).',
+    draft ? `## Your draft\n${JSON.stringify(draft.cutscene)}` : '',
+    feedback ? `## Your draft had problems\n${feedback}\nSend a corrected, complete cutscene.` : '',
+    draft?.sheet ? DAILIES : '',
+    draft?.sheet ? 'The first picture is the final view of this turn (where the next turn begins). The second is the contact sheet of your draft, with times.' : 'The picture is the final view of this turn (where the next turn begins).',
   ];
-  const { output } = await callClaude<{ notes: string; cutscene: Cutscene }>({
+  const { output } = await callClaude<{ notes: string; approved?: boolean; cutscene: Cutscene }>({
     label: 'cutscene', model, system: PROMPTS.cutscene, schema: CUT_SCHEMA,
-    content: [...imageContent(shot), { type: 'text', text: parts.filter(Boolean).join('\n\n') }],
+    timeoutMs: 15 * 60_000,
+    content: [...imageContent(shot), ...imageContent(draft?.sheet ?? null), { type: 'text', text: parts.filter(Boolean).join('\n\n') }],
   });
   return output;
 }

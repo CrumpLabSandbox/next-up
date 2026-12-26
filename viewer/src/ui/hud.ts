@@ -72,13 +72,13 @@ export class Hud {
   private seen = new Set<string>();
   constructor(private root: HTMLElement) {}
 
-  /** Renders the HUD; mechanics new since the last call glow when `animate`. */
-  render(g: GameState, animate: boolean) {
+  /** Renders the Game pane and returns how many mechanics it shows; new ones glow when `animate`. */
+  render(g: GameState, animate: boolean): number {
     const shown = Object.values(g.mechanics).filter((m) => m.ui && !m.hidden).sort((a, b) => a.since - b.since);
-    this.root.hidden = shown.length === 0;
     this.root.innerHTML = shown.map((m) => `<div class="hw ${animate && !this.seen.has(m.id) ? 'fresh' : ''}" data-id="${esc(m.id)}">${widget(m)}</div>`).join('');
     this.seen = new Set(shown.map((m) => m.id));
+    return shown.length;
   }
 
-  reset() { this.seen.clear(); }
+  reset() { this.seen.clear(); this.root.innerHTML = ''; }
 }

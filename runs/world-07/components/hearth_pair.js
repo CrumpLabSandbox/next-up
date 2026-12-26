@@ -1,0 +1,68 @@
+// Wend, and Tamsin's kite, beside the first television, jointed, neutral standing pose facing -Z with engine pose param (Wend kneel, kite sit); when the legs bend, Wend holds out her right open hand and bows her head; parts below y 0 are laid along the floor by the shader; faint gold rim from +Z, hair-thin pearl rim on world-east faces, steady amber-cream lamplight from -Z; params: part 1 Wend (dark ochre coat, dusty boots, rose line on right wrist, folded very deep-toned five-arc rainbow wings, dark scaled tail resting on the ground to +X +Z), 4 deep scarlet folded-cloth kite 1.2 m with trailing dim linen ribbons, to be worn on sleepy_girl's back (same position, rotation and pose as her, has empty leg joints)
+export function build(T,p,c){let g=new T.Group,NL=String.fromCharCode(10),{sin,cos,max,min,abs,PI,sign,sqrt}=Math,N=2*PI,e={value:0},dr={value:0},J={},r=c.range,V3=(...a)=>new T.Vector3(...a),base={o:g,A:[0,0,0],m:new Map},js=[base],cur=base,PT=p.part==4?4:1;
+let C=a=>new T.Color('#'+a),
+h=`#define Sm smoothstep
+uniform float e;uniform float dr;varying vec2 w;varying vec3 lp;float hs(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.2;}
+const vec3 AM=vec3(.22,.22,.26);
+vec3 rb(float t,float s){vec3 K[5]=vec3[5](vec3(.80,.10,.05),vec3(.88,.38,.03),vec3(.03,.42,.14),vec3(.02,.40,.52),vec3(.22,.07,.70));t=fract(t)*5.;int i=min(int(t),4);return mix(K[i],K[(i+1)%5],Sm(s,1.,t-float(i)));}
+`,
+FL=b=>'{vec4 q4=modelMatrix*vec4(transformed,1.);float ex=max(.015-q4.y,0.);if(ex>0.){q4.y+=ex*1.06+.02*color.x*min(ex*20.,1.);q4.xz+=(modelMatrix*vec4(0.,0.,'+b+',0.)).xz*ex;transformed=(inverse(modelMatrix)*q4).xyz;}}',
+FA='float fa=min(1.,abs(dot(vNormal/(length(vNormal)+1e-5),normalize(vViewPosition)))),nr=Sm(12.,4.,length(vViewPosition)),br=.6;vec3 wn=(vec4(normalize(vNormal+1e-5)*(gl_FrontFacing?1.:-1.),0.)*viewMatrix).xyz;vec3 rm=vec3(.16,.19,.26)*pow(1.-fa,2.2)*Sm(-.2,.8,wn.y)+vec3(1.,.434,.133)*.45*pow(1.-fa,2.8)*Sm(-.15,.7,wn.z*.8+wn.y*.35),pe=vec3(.55,.59,.64)*.55*pow(1.-fa,2.6)*Sm(.1,.8,wn.x);',
+X=(f='',o={},q=FL('0.'))=>{let m=c.pbr('#fff',{vertexColors:true,side:2,roughness:.8,...o});m.onBeforeCompile=s=>{s.uniforms.e=e;s.uniforms.dr=dr;s.vertexShader=h+s.vertexShader.replace('void main() {','$&w=uv;lp=position;').replace('#include <begin_vertex>','$&'+NL+q);s.fragmentShader=h+s.fragmentShader.replace('#include <color_fragment>','$&'+NL+'{vec3 D=diffuseColor.rgb,E=vec3(0.);'+FA+f+'E+=pe+(D+.012)*vec3(1.,.66,.36)*br*Sm(.0,.9,-wn.z)*(.6+.9*(1.-fa));diffuseColor.rgb=D;totalEmissiveRadiance=E;}')};m.customProgramCacheKey=_=>'hearthpr4'+f+q;return m},
+j=(n,a,P=base)=>{let o=new T.Group,W=new T.Group,q={o,W,A:a,m:new Map};o.userData.joint=n;J[n]=q;W.add(o);W.position.set(...a.map((v,i)=>v-P.A[i]));P.o.add(W);js.push(q);return cur=q},
+mk=(a,b,f)=>{let G=new T.PlaneGeometry(1,1,a,b),{position:P,uv:V}=G.attributes,k=[],i=0;for(;i<P.count;i++){let[x,y,z,q=[1,1,1]]=f(V.getX(i),V.getY(i));P.setXYZ(i,x,y,z);k.push(...q)}G.setAttribute('color',new T.Float32BufferAttribute(k,3));G.computeVertexNormals();return G},
+put=(G,m)=>{G.translate(...cur.A.map(v=>-v));cur.m.has(m)?cur.m.get(m).push(G):cur.m.set(m,[G])},S=(a,b,f,m)=>put(mk(a,b,f),m),
+el=([a,b,d],[x,y,z],k,i=6,n=4,m,f=v=>v)=>S(i,n,(u,v)=>{let q=v*PI;return[a+x*f(sin(q))*f(sin(u*N)),b+y*f(cos(q)),d+z*f(sin(q))*f(cos(u*N)),C(k)]},m),
+L=(a,R,q,i=6,n=2,m,ref=[1,.1,.1])=>{let K=new T.CatmullRomCurve3(a.map(v=>V3(...v)));S(i,n,(u,v)=>{let o=K.getPoint(v),t=K.getTangent(v),n=V3(...ref).cross(t).normalize(),k=R.call?R(v):R;o.addScaledVector(n,-cos(u*N)*k).addScaledVector(t.cross(n),sin(u*N)*k);return[o.x,o.y,o.z,C(q)]},m)},
+LR=(n,i)=>n+(i<0?'L':'R'),f=x=>sign(x)*abs(x)**.6,
+SK=X('D*=.92+.12*vn(w*9.+40.);E=D*AM+.6*rm;',{roughness:.55}),
+BN=X('D*=.45;E=D*AM+.4*rm+vec3(1.,.434,.133)*.18*Sm(.88,.98,wn.y*.8+wn.z*.6);',{roughness:.6}),
+LT=X('D*=.55+.65*fb(w*vec2(14.,18.)+30.);D=mix(D,vec3(.42,.34,.25),.35*Sm(.55,.8,vn(w*vec2(23.,9.)+60.)));E=D*AM+.35*rm;',{roughness:.65}),
+HR=X('D*=.55+.8*vn(vec2(w.x*60.+20.,w.y*3.));E=D*AM+.6*rm;',{roughness:.45}),
+CT=X('float cr=abs(vn(vec2(w.x*13.+w.y*9.+30.,w.y*11.+60.))-.5);D*=(.6+.65*fb(w*vec2(34.,24.)+50.))*(1.+.22*nr*sin(w.x*380.)*sin(w.y*300.))*(.82+.18*cos(w.x*56.5))*(1.-.35*Sm(.05,.0,cr));if(w.y<.04*vn(vec2(w.x*110.,3.)))discard;D*=.48;E=D*AM*.8+.35*rm;',{roughness:.94},FL('.4')),
+RL=X('D=vec3(.8,.2,.28);E=vec3(1.,.14,.27)*1.6;'),
+ring=(x,y,R)=>L([...Array(25)].map((_,n)=>[x+R*sin(n*N/24),y+.006*sin(n*N/12),R*cos(n*N/24)]),.0046,'ffffff',6,40,RL,[0,1,0]),
+M=X(`vec3 v=D;float V=length(vViewPosition),a=abs(w.x-.5),y=lp.y+(v.x>.5?.08:0.),q=clamp((.14-y)/1.22+.06*v.x,0.,.93),bb=abs(fract(w.y*90.-a*14.)-.5),fd=Sm(.6,.2,fwidth(w.y*90.))*Sm(7.5,5.,V),tp=Sm(.955,.975,w.y)*step(v.y,.25),ov=v.y<.25?.64:v.y<.75?.54:.02;
+D=mix(vec3(.16,.14,.12),rb(q,.5)*.20,Sm(.02,.08,q));D=mix(D,vec3(.13,.115,.095),tp);D*=.84+.32*hs(vec2(floor(v.x*16.),floor(v.y*2.+.5))+3.);
+D*=.9*(1.-.28*fd*Sm(.2,.45,bb))*(1.-.5*Sm(.36,.5,a))*(1.-.62*Sm(ov+.22,ov,w.y));if(a<.012)D=mix(D,vec3(.20,.17,.125),.6*fd);
+float rl=max(max(Sm(.982,.996,w.y)*step(v.y,.25),Sm(.86,.95,v.x)*Sm(.40,.47,a)),.6*Sm(.10,.03,q)*Sm(.43,.49,a));pe*=.6;
+E=D*AM+(D*.8+.03)*Sm(.45,.20,fa)*rm+(vec3(1.,.434,.133)*.16*rl+D*.3*Sm(.45,.5,a))*Sm(-.2,.5,wn.z);`,{roughness:.80},FL('.85')),
+hand=(i,x,y,k,q,m,G=0)=>{el([i*x,y,0],[.026*k,.058*k,.046*k],q,10,7,m);for(let n=4;n--;){let z=-.036+.024*n,l=.01*abs(n-1.4),o=(a,b,s)=>[i*(x-a),y-b*k,z*s*k];L([o(0,.035,1),o(.004+.01*G,.085,1.1),o(.015+.04*G,.133-l-.03*G,1.18),o(.02+.045*G,.136-l-.08*G,1.18)],v=>(.0118-.004*v**3)*k,q,7,6,m)}
+L([[i*(x-.005),y+.02*k,-.035*k],[i*(x-.014),y-.03*k,-.072*k],[i*(x-.02-.03*G),y-.075*k,-.088*k]],v=>(.014-.004*v)*k,q,7,5,m)},
+WG=(s,O,P,BO,sp)=>{let q=j(LR('wing',s),O,P),t=j(LR('tip',s),[O[0]+s*.15,O[1]+.08,O[2]+.05],q),nf=16,xs=(.21+.3*sp)/.36,V=(x,y,z)=>[O[0]+s*x*xs,O[1]+y,O[2]+z];
+for(let y=0;y<3;y++)for(let n=0;n<nf;n++){let d=(n+.5)/nf,F=s*(-.045+(.05+.36*sp)*d+.012*sin(n*4+y)),l=.92*([1.24-.2*d,.8-.12*d,.44-.06*d][y]+.02*sin(n*5)),W=[.125,.118,.11][y],X0=s*(.02+(.19+.3*sp)*d),Y0=.14*sin(PI*min(1,d*1.1))-.08*d;cur=d>.5?t:q;
+S(2,16,(u,v)=>{let x=(u-.5)*W*min(1,.5+2*v)*sqrt(max(.002,1-max(0,(v-.74)/.26)**2)),Q=l*v;return[O[0]+X0+x*cos(F)+Q*sin(F),O[1]+Y0+x*sin(F)-Q*cos(F),O[2]+.05-.1*d*d+y*.03+n*.004+.13*sin(v*2.3)+.014*(1-abs(2*u-1)),[d,y/2,0]]},M)}
+cur=q;L([V(0,-.02,.04),V(.08,.12,.09),V(.18,.16,.1)],.036,BO,10,8,BN);cur=t;L([V(.18,.16,.1),V(.3,.09,.07),V(.35,-.1,.02),V(.38,-.4,.02)],v=>.036-.022*v,BO,10,12,BN);cur=P},
+lat=(pr,i,n,q,m,bk=0,fo=0)=>S(i,n,(u,v)=>{let d=v*(pr.length-1),a=min(pr.length-2,d|0),t=d-a,A=u*N,b=max(0,1-2*v),R=(pr[a][1]+(pr[a+1][1]-pr[a][1])*t)*(1+fo*cos(9*A)*b);return[R*sin(A),pr[a][0]+(pr[a+1][0]-pr[a][0])*t+.012*b*sin(A*4+1),R*.74*cos(A)+bk*b**1.4,C(q)]},m),
+head=(y,s,skin,hair)=>{let F=X(`vec3 d=vec3(sin(w.y*3.14159)*sin(w.x*6.28318),cos(w.y*3.14159),sin(w.y*3.14159)*cos(w.x*6.28318)),sk=D;if(d.z<0.){vec2 q=d.xy,U=vec2(abs(q.x)-.37,q.y-.08);
+D=mix(D,D*vec3(1.25,.72,.64),.5*Sm(.26,0.,length(vec2(abs(q.x)-.45,q.y+.18))));float y=length(U*vec2(5.6,5.7));D=mix(D,sk*vec3(.66,.36,.31),Sm(1.4,1.05,y));if(y<1.){D=vec3(.82,.77,.74);vec2 I=U+vec2(0.,.03);if(length(I)<.095)D=vec3(.10,.042,.015);if(length(I)<.045)D=vec3(.008);if(length(I-vec2(.03,.035))<.030)D=vec3(1.3,.86,.46);if(U.y>.13)D=sk*.7;}
+if(abs(U.y-.31+.5*U.x*U.x+.24*(abs(q.x)-.37))<.024&&abs(U.x)<.18)D=sk*.16;float m=q.y+.45+.2*q.x*q.x,W=Sm(.20,.13,abs(q.x));D=mix(D,sk*vec3(.85,.42,.4),Sm(.07,.045,abs(m))*W);D=mix(D,sk*.18,Sm(.024,.010,abs(m))*W);}
+E=D*AM*vec3(1.25,1.1,.95)+.5*rm+sk*vec3(1.,.66,.36)*.45*br*Sm(.1,.9,-d.z-.3*d.y);`,{roughness:.42});
+el([0,y,0],[.1*s,.135*s,.115*s],skin,30,20,F);el([0,y-.012*s,-.114*s],[.014*s,.024*s,.02*s],skin,8,6,SK);for(let i of[-1,1])el([i*.1*s,y,.005],[.014*s,.03*s,.02*s],skin,7,5,SK);
+L([[0,y-.2*s,.012],[0,y-.09*s,.012]],.046*s,skin,10,2,SK);
+S(28,12,(u,v)=>{let A=u*N,H=v*PI*(.27+.43*(.5+.5*cos(A))**.7),k=1.1+.025*sin(A*9);return[.1*s*k*sin(H)*sin(A),y+.135*s*k*cos(H),.115*s*k*sin(H)*cos(A)+.004,C(hair)]},HR)};
+({1:_=>{let OC='cf7d1c',SN='dcb498',HC='24140d',P=j('spine',[0,.86,0]);
+lat([[.36,.29],[.62,.255],[.88,.205],[1.08,.2],[1.28,.215],[1.4,.13],[1.46,.075]],48,20,OC,CT,.05,.14);
+L([[-.19,.93,.02],[0,.92,-.165],[.19,.93,.02]],.016,'5a3416',6,12,LT);for(let n=0;n<4;n++)L([[-.04,1.32-.1*n,-.155],[.04,1.32-.1*n,-.155]],.011,'e0c89a',6,2,SK,[0,1,0]);
+el([0,1.43,.09],[.17,.07,.11],OC,18,10,CT);
+for(let i of[-1,1]){let A=j(LR('arm',i),[i*.235,1.34,0],P);el([i*.23,1.335,0],[.075,.075,.075],OC,12,8,CT);L([[i*.235,1.35,0],[i*.24,1.2,0],[i*.24,1.06,0]],v=>.068-.008*v,OC,12,6,CT);j(LR('fore',i),[i*.24,1.08,0],A);el([i*.24,1.08,0],[.06,.06,.06],OC,10,7,CT);L([[i*.24,.85,0],[i*.24,.96,.004],[i*.24,1.1,0]],v=>.066-.008*v,OC,12,6,CT);hand(i,.24,.8,1,SN,SK,i>0?.05:.2);if(i>0)ring(.24,.838,.052);
+let G=j(LR('leg',i),[i*.1,.86,0]);L([[i*.1,.88,0],[i*.1,.66,0],[i*.1,.44,0]],v=>.088-.02*v,'4a3a34',12,5,LT);j(LR('shin',i),[i*.1,.46,0],G);L([[i*.1,.48,0],[i*.1,.3,.006]],.064,'4a3a34',12,3,LT);L([[i*.1,.34,.006],[i*.1,.2,.01],[i*.1,.06,0]],v=>.076-.012*v,'6b3f20',12,5,LT);el([i*.1,.06,-.055],[.062,.058,.15],'74451f',14,8,LT,f);el([i*.1,.018,-.055],[.066,.018,.155],'2a1810',14,4,LT,f);for(let n=0;n<4;n++)L([[i*.1-.035,.13+.045*n,-.072],[i*.1+.035,.15+.045*n,-.072]],.005,'d8c090',4,1,SK,[0,1,0])}
+for(let s of[-1,1])WG(s,[s*.09,1.16,.16],P,'b89a78',.12);
+let TM=X('float v=D.r+w.y;vec2 q=vec2(w.x*18.,v*44.);q.x+=.5*mod(floor(q.y),2.);vec2 s=fract(q)-vec2(.5,.1);float d=length(s*vec2(1.,.8)),fd=Sm(.9,.35,max(fwidth(w.x*18.),fwidth(v*44.))),hl=Sm(.17,.05,length((s-vec2(0.,.18))*vec2(1.,1.6)));vec3 k=rb(v*1.5+.4,.1)*.13*(.9+.2*hs(floor(q)+40.));D=k*(.55+.4*mix(.5,Sm(.75,.2,d),fd))*(1.-.8*fd*Sm(.46,.62,d));E=D*AM+k*.02+.32*rm+vec3(.75,.78,.82)*.05*hl*fd*Sm(.2,.8,wn.y);',{roughness:.5},'transformed.y+=dr*(color.x>.5?1.:smoothstep(0.,.9,uv.y));'),PL=X('E=D*(.10+.35*pow(1.-fa,2.))+.3*rm;diffuseColor.a=.38+.35*pow(1.-fa,2.);',{transparent:true,roughness:.35},'transformed.y+=dr*uv.y;'),PC=['46564f','4c465c','664e56','3f5359','675b45'],UP=[0,1,.05],
+a=j('tail',[0,.92,.12]),A1=[[0,.9,.06],[.05,.6,.46],[.2,.26,.78],[.45,.12,1]],A2=[[.45,.12,1],[.78,.10,1.24],[.76,.075,1.6],[.36,.05,1.76],[-.06,.028,1.62]];L(A1,v=>.18-.07*v,'000000',16,18,TM,UP);
+let pl=(A,s,n0,m,kf)=>{let K=new T.CatmullRomCurve3(A.map(v=>V3(...v)));for(let n=0;n<m;n++){let v=(n+.5)/m,o=K.getPoint(v),t=K.getTangent(v).normalize(),u=V3(0,1,0).addScaledVector(t,-t.y).normalize(),R=s(n/m),q=[],G=new T.ConeGeometry(R*.55,R*1.5,7).scale(1,1,.16).applyMatrix4(new T.Matrix4().makeBasis(t,u,t.clone().cross(u)).setPosition(o.addScaledVector(u,R*1.4))),k=C(PC[(n+n0)%5]);for(let i=G.attributes.position.count;i--;){q.push(k.r,k.g,k.b);G.attributes.uv.setXY(i,0,kf(v))}G.setAttribute('color',new T.Float32BufferAttribute(q,3));put(G,PL)}};pl(A1,v=>.18-.07*v,0,7,v=>{let x=min(1,v/.9);return x*x*(3-2*x)});j('tail2',A2[0],a);L(A2,v=>.11-.09*v,'ffffff',14,26,TM,UP);pl(A2,v=>.11-.075*v,2,11,v=>1);
+j('head',[0,1.44,0],P);head(1.6,1.05,SN,HC);
+for(let n=0;n<56;n++){let A=r(-2,2),H=r(.1,1.7),x=.108*sin(H)*sin(A),y=1.6+.15*cos(H),z=.12*sin(H)*cos(A)+.01,l=r(.12,.26),q=r(-.07,.07);L([[x,y,z],[x*1.3+q*.4,y-l*.35,z+.03],[x*1.4+q,y-l,z+r(.02,.09)]],v=>.017*(1-v)+.002,HC,5,5,HR)}},
+4:_=>{for(let i of[-1,1]){let G=j(LR('leg',i),[i*.08,.66,0]);j(LR('shin',i),[i*.08,.35,0],G)}
+j('spine',[0,.66,0]);let ct=cos(.95),st=sin(.95),kp=(a,b,o=0)=>[.43*a*ct-.6*b*st,.80+.43*a*st+.6*b*ct,.25+.04*b+o];
+S(22,22,(u,v)=>[...kp(u-v,u+v-1,(.034+.012*sin(u*11+v*5))*sin(u*PI)*sin(v*PI)),[.46,.014,.008]],X('float a=min(abs(w.x-w.y),abs(w.x+w.y-1.));vec2 b=min(w,1.-w);float ed=Sm(.035,.022,min(b.x,b.y)),wf=Sm(.55,.2,length(fwidth(w))*80.),sl=vn(w*vec2(150.,7.)+20.)+vn(w*vec2(7.,150.)+60.)-1.,fo=vn(vec2(w.x+w.y,w.x-w.y+2.)*vec2(2.5,8.)+30.);D*=(1.-.45*ed)*(.42+.95*fo)*(1.+.25*wf*sin(w.x*500.)*sin(w.y*500.)+.45*sl*nr)*(1.-.45*Sm(.030,.008,a));E=D*AM+D*vec3(1.,.40,.30)*.12*(.55+.7*vn(w*4.+20.))*(1.-.6*ed)+.15*rm;',{roughness:.7},FL('.5')));
+L([kp(0,-1.03),kp(0,0,.045),kp(0,1.03)],.012,'5a4630',7,6,SK,[.1,.1,1]);L([kp(-1.03,0),kp(0,0,.045),kp(1.03,0)],.012,'5a4630',7,6,SK,[.1,.1,1]);
+for(let s of[-1,1])L([[s*.09,.92,.25],[s*.13,1.04,.09],[s*.11,.99,-.11],[-s*.02,.82,-.15],[-s*.16,.72,-.02],[-s*.10,.70,.25]],.010,'6e604a',6,24,CT);
+let RB=X('D*=.8+.25*vn(w*vec2(5.,30.));E=D*AM+.15*rm;',{roughness:.95},'transformed+=vec3(.02*sin(e*1.1-uv.y*5.),0.,.015*sin(e*.9-uv.y*4.))*uv.y;'+FL('.6'));
+for(let s of[-1,0,1])S(1,30,(u,v)=>[.48-.22*v+s*(.01+.07*v)+.03*sin(v*8+s*2)*v+(u-.5)*.05,.45-.46*min(1,v*1.3),.22+.02*v+(.30+.06*s)*max(0,v-.45),[.24,.21,.18]],RB)}
+})[PT]();
+for(let q of js)for(let[m,l]of q.m){let o=new T.Mesh(l.length>1?c.lib.mergeGeometries(l):l[0],m);o.castShadow=o.receiveShadow=!m.transparent;o.frustumCulled=false;q.o.add(o)}
+if(p.pose)g.userData.pose=p.pose;let tv=V3();
+g.u=t=>{e.value=t;let R=n=>J[n].o.rotation.x,W=n=>J[n].W.rotation,s=min(1,max(abs(R('legL')+R('legR')),abs(R('shinL')+R('shinR')))*.45);
+if(PT==1){dr.value=max(0,min(.8,.86-J.legL.o.getWorldPosition(tv).y));W('armL').set(.04+.15*s,0,-.1);W('foreL').set(.2+.3*s,0,.3*s);W('armR').set(.1+.75*s,0,.08);W('foreR').set(.2+.45*s,0,-.12*s);W('head').set(-.30*s,.05,0);W('spine').x=-.08*s}
+else W('spine').x=-.22*s};return g}export function update(o,t){o.u&&o.u(t)}

@@ -127,7 +127,7 @@ Each component is loaded through a `data:` URL import in both Node and the brows
 
 ### Rendering and screenshots
 
-- `viewer/src/runtime/world-view.ts` is the three.js runtime: scene diffing, the avatar, the atmosphere (`atmosphere.ts`), the follow, orbit and walk cameras, bloom post-processing and cutscene playback.
+- `viewer/src/runtime/world-view.ts` is the three.js runtime: scene diffing, the avatar, the atmosphere (`atmosphere.ts`), the follow, orbit and walk cameras, bloom post-processing and cutscene playback. `rig.ts` poses characters and `effects.ts` draws cutscene particles. `warm.ts` compiles materials in the background before a scene or film is shown, so the live viewer does not freeze; headless captures leave it off.
 - The orchestrator renders screenshots by starting a Vite server and **headless Chromium (Playwright)** and calling `window.__nextup.render(state)` on `index.html?capture=1` (see `orchestrator/capture.ts`). So the agents see exactly what the viewer shows.
 - Each turn saves `shots/turn-NNN-build.jpg` (before polish), `turn-NNN.jpg` (final), `turn-NNN-overview.jpg` (the Designer's wide shot) and `turn-NNN-cut-{1,2,3}.jpg` (cutscene stills).
 
@@ -136,7 +136,9 @@ Each component is loaded through a `data:` URL import in both Node and the brows
 - `viewer/src/main.ts`: run picker, timeline scrubbing and playback, live polling (every 2 seconds), the input box, the HUD, toasts and cutscene playback.
 - `viewer/src/stage.ts`: each engine runs in an **iframe** (`engine-host.html?engine=…`). The legacy three.js runtime is wrapped as engine `legacy`. Ladder runs load each frozen engine version and cross-fade between them at handoffs.
 - `viewer/src/model.ts`: rebuilds the world at any timeline position. Legacy and tiered runs use `shared/world.ts`. Ladder runs replay each engine's own `world.js`.
-- `viewer/src/ui/feed.ts` (the agent feed) and `viewer/src/ui/hud.ts` (the game HUD).
+- `viewer/src/ui/story.ts` (the Story tab), `viewer/src/ui/hud.ts` (the Game tab) and `viewer/src/ui/feed.ts` (the Agents tab).
+- **Layout rule:** `#stage` holds only the picture. All text goes in `#strip` below it or `#panel` beside it, including cutscene captions, which the engine frame posts to the viewer.
+- `scripts/serve-live.mjs` (`npm run live`): a small server for playing from a phone (see the README). The orchestrator takes its screenshots from these same viewer files, so edit them only while a running world is waiting for a move.
 - `viewer/vite.config.ts`: serves `runs/` and `work/` in dev, plus `POST /api/input` for the input box. `npm run build` copies the runs into `dist/` for GitHub Pages (`.github/workflows/pages.yml` deploys on every push to `main`).
 
 ---
@@ -165,12 +167,15 @@ The Designer asks for each unlock (`requestUnlock`), and one is granted at most 
 
 ### Cutscenes (`orchestrator/prompts/cutscene.md`, `shared/cutscene.ts`)
 
-- **Format:** a cutscene is data: `shots` (camera keyframes with ease), `animations` (entities, props or the Wanderer), `props` (temporary instances of existing components), `env` (light and sky blends), `captions` (title or subtitle), `letterbox` and `fade`.
-- **One sampler:** `cameraAt`, `poseAt` and `envAt` sample it at any time `t`, so the viewer's playback and the orchestrator's stills are identical.
-- **Limits:** `CUTSCENE_TIERS` caps duration and counts per resource tier, from tier 1 (8 seconds, one shot) up to 22 seconds and 8 shots.
+- **Format:** a cutscene is data: `shots` (camera moves, which can `track` or `ride` a performer), `animations` (paths, jumps, ground-following), `acts` (what bodies do: run, wave, kneel, fly, or a custom pose), `cast` (models made only for this film), `hide`, `rigs`, `props`, `effects` (particles), `env`, `captions`, `letterbox` and `fade`.
+- **One sampler:** everything is a pure function of time `t`, so playback and rendered frames are identical. Keep it that way: no state carried from frame to frame.
+- **Joints (`viewer/src/runtime/rig.ts`):** a model names its joints with `userData.joint` (`legL`, `head`, `wingR`…) and can hold a story pose with `userData.pose`. The engine walks, runs and leaps it from its real speed over the ground. Rigid standing figures from older turns get an approximate skeleton from a `rigs` hint. Anything else that must move is recast as a jointed double in `cast`.
+- **The Wanderer** moves as one: every `wanderer*` entity on the Wanderer's spot follows the `"wanderer"` target.
+- **Making one (`orchestrator/film.ts`):** draft, validation, a 16-frame contact sheet, then the Director reviews its own frames and corrects them (up to three drafts). If no draft renders cleanly, the cutscene is skipped.
+- **Limits:** `CUTSCENE_TIERS` caps duration and counts per resource tier. Cast models don't count against the world's own budget.
 - **Breakthroughs:** nominated by the Game Master or Reviewer, or by about a 10% seeded chance, capped per run. They add two tiers of headroom and license a striking style.
-- **Validation:** cutscenes are checked (`validateCutscene`) and three stills are rendered. Problems go back for one retry, and otherwise the cutscene is skipped.
-- **Playback:** the viewer plays cutscenes between turns, with Skip and a "cutscenes" toggle. Letterbox, fades and captions are drawn by `viewer/src/host.ts`.
+- **Filming old turns again:** `npm run recut -- <run-id> [--turns 4,8]` writes `runs/<id>/recuts.json`, which the viewer prefers over the original. The timeline is never touched; delete an entry to get the original back.
+- **Playback:** the viewer plays cutscenes between turns, with Skip and a "cutscenes" toggle. Letterbox and fades are drawn by `viewer/src/host.ts`; captions appear in the strip below the picture.
 
 ### Ladder runs and the Engineer (world-03, `npm run world:ladder`)
 
@@ -206,7 +211,7 @@ Passing engines are frozen in `runs/<id>/engines/vN/` and must never be edited.
 
 - **Role swaps** are implemented but were never triggered end to end during testing. Watch the input box label on a swap turn.
 - **The ladder engines** (world-03) used little of their top budget tiers after three.js arrived. The ending got washed out. Ideas: compare each new engine's screenshot against the previous one before accepting it, and give the top tiers explicit targets.
-- **The Builder** sometimes oscillates against the limits at tier 1 (retries cost time). Cutscene props can only use existing components.
+- **The Builder** sometimes oscillates against the limits at tier 1 (retries cost time).
 - **Recorded screenshots** keep any rendering bugs from their time (for example world-04 turns 30–44). The live 3D view replays correctly.
 - **Possible next steps:** custom HUD widgets written by an Engineer, sound, a before/after slider for polish passes, and multiple humans playing different agents.
 

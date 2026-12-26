@@ -1,0 +1,33 @@
+// night around the unwound coast, unrotated, entity at the world origin; params: part 1 dark silver sea r 5200 m at local y 0 with fine stretched ripples, star glitter path at compass 28, broken orange reflection of the black glass, dark mirror of the great mountain, mist and foam round the bases, 2 starry sky dome r 5900 m with rose-violet afterglow to the north, dusty diagonal star band, one bright four-pointed star at compass 28 and eight smaller ones, 3 five soft drifting mist sheets round the mountain bases and lower coils
+export function build(T,p,c){let g=new T.Group,NL=String.fromCharCode(10),e={value:0},{sin,cos,PI}=Math,
+h='#define Sm smoothstep'+NL+`uniform float e;varying vec3 wp;varying vec2 w;varying float id;
+float hs(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.2;}
+float AG(float a){return Sm(48.,10.,abs(a));}
+const vec3 HZ=vec3(.090,.066,.155);
+`,
+BM=(f,z,o,q='')=>{let m=new T.MeshBasicMaterial({side:2,fog:false,...o});m.onBeforeCompile=s=>{s.uniforms.e=e;s.vertexShader=h+s.vertexShader.replace('void main() {','$&w=uv;id=float(gl_InstanceID);').replace('#include <begin_vertex>','$&'+NL+q+'wp=(modelMatrix*vec4(transformed,1.)).xyz;').replace('#include <project_vertex>','$&'+NL+z);s.fragmentShader=h+s.fragmentShader.replace('#include <color_fragment>','$&'+NL+'{vec3 k,v=wp-cameraPosition,d=normalize(v);float al=1.;'+f+'diffuseColor=vec4(k+(hs(gl_FragCoord.xy)-.5)*.005,al);}')};m.customProgramCacheKey=_=>'nightair2'+f;return m},
+A=(G,m,o)=>{let q=new T.Mesh(G,m);q.frustumCulled=false;q.renderOrder=o;g.add(q)};
+if(p.part==2){
+A(new T.SphereGeometry(5900,48,24),BM(`float el=asin(clamp(d.y,-1.,1.))*57.2958,az=atan(d.x,-d.z)*57.2958,pw=length(vec2(dFdx(el),dFdy(el)));
+k=mix(vec3(.05,.045,.10),HZ,Sm(-4.,.3,el));k=mix(k,vec3(.032,.050,.160),Sm(.5,9.,el));k=mix(k,vec3(.011,.024,.098),Sm(8.,24.,el));k=mix(k,vec3(.004,.010,.048),Sm(24.,70.,el));
+k=mix(k,mix(vec3(.195,.068,.188),vec3(.030,.044,.152),Sm(0.,9.,el)),.85*AG(az+6.*(fb(vec2(el*.3+20.,az*.05+30.))-.5))*Sm(12.,5.,el));
+float mw=az*.6-el+14.+9.*(fb(vec2(az*.05+30.,el*.05+30.))-.5),bm=exp(-mw*mw/90.),lx=mw+2.5*(fb(vec2(az*.13+80.,el*.13+20.))-.5)*4.,du=exp(-lx*lx/7.)*Sm(.30,.62,fb(vec2(az*.10+10.,el*.12+70.)))+.7*Sm(.52,.72,fb(vec2(az*.22+40.,el*.26+90.)));
+k+=vec3(.050,.066,.145)*bm*(.35+1.1*fb(vec2(az*.16+60.,el*.2+60.)))*(1.-.85*min(1.,du))*Sm(3.,14.,el);k*=1.-.25*bm*min(1.,du)*Sm(4.,14.,el);
+for(int i=0;i<3;i++){float I=float(i),S=1.15+1.0*I;vec2 q=vec2(az*cos(el/57.2958),el)*S+400.,o=floor(q);float j=hs(o+I*50.),l=length(fract(q)-.5-.6*(vec2(hs(o+7.),hs(o+13.))-.5))/S,z=max(.034,.68*pw),th=mix(i==2?1.1:.968,.90,bm*(1.-.6*min(1.,du)));k+=vec3(.62,.75,1.)*step(th,j)*(.05+.42*pow(hs(o+21.),4.))*exp(-l*l/(z*z))*Sm(2.,10.,el)*(.88+.12*sin(e*.9+j*90.));}
+vec3 S[9]=vec3[9](vec3(28.,13.,2.),vec3(-4.,8.6,.9),vec3(9.,14.8,.8),vec3(-24.,14.2,1.),vec3(-27.5,8.,.7),vec3(24.,7.2,.8),vec3(38.,15.5,.9),vec3(-39.,16.,.8),vec3(-12.,16.4,.7));
+for(int i=0;i<9;i++){vec2 u=vec2((az-S[i].x)*cos(el/57.2958),el-S[i].y);float l=length(u),z=max(i==0?.14:.08,(i==0?1.4:1.)*pw);k+=vec3(.80,.89,1.)*S[i].z*exp(-l*l/(z*z));if(i==0){vec2 a=abs(u);float t=max(.022,.55*pw);k+=vec3(.55,.70,1.)*(.10*exp(-l*2.4)+.7*exp(-a.x/t)*exp(-a.y*3.6)+.7*exp(-a.y/t)*exp(-a.x*3.6));}}`,'gl_Position.z=gl_Position.w*.9999999;',{transparent:true,depthWrite:false}),-10)
+}else if(p.part==3){
+let q=new T.InstancedMesh(new T.PlaneGeometry(1,1,6,1),BM(`float n=fb(vec2(w.x*5.+id*9.+20.-e*.012,w.y*1.3+id*5.+9.)),n2=fb(vec2(w.x*15.+id*7.+40.-e*.02,w.y*2.6+20.));k=vec3(.069,.089,.246)*(.8+.45*n2);
+al=.25*Sm(0.,.38,w.y+.3*(n2-.5))*Sm(1.,.40,w.y+.6*(n-.5)+.3*(n2-.5))*Sm(0.,.28,w.x)*Sm(1.,.72,w.x)*clamp(.15+1.4*n,0.,1.)*Sm(15.,70.,length(v));`,'',{transparent:true,depthWrite:false},'{vec4 S[5]=vec4[5](vec4(-30.,16.,-86.,200.),vec4(-130.,20.,-112.,150.),vec4(130.,22.,-112.,140.),vec4(50.,95.,-110.,120.),vec4(-40.,150.,-122.,90.));vec4 s=S[gl_InstanceID];transformed=s.xyz+vec3(14.*sin(e*.03+id*2.),1.5*sin(e*.05+id),0.)+vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*position.x*s.w+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*position.y*s.w*.125;}'),5),M=new T.Matrix4;
+for(let i=0;i<5;i++)q.setMatrixAt(i,M);q.frustumCulled=false;q.renderOrder=2;g.add(q)
+}else{
+let G=new T.PlaneGeometry(1,1,72,30),{position:P,uv:V}=G.attributes;for(let i=0;i<P.count;i++){let a=V.getX(i)*2*PI,R=5200*V.getY(i)**2.2;P.setXYZ(i,R*sin(a),0,R*cos(a))}
+A(G,BM(`float V=length(v);vec2 q=wp.xz,cz=q-cameraPosition.xz;float fp=length(fwidth(q)),fr=pow(1.-max(0.,-d.y),3.),n=fb(q*.012+vec2(e*.02,-e*.014)+90.),r=fb(q*vec2(.05,.11)+vec2(e*.05,e*.08)+300.),r1=mix(.5,vn(q*vec2(.10,.36)+vec2(e*.12,-e*.2)+500.),Sm(3.5,1.,fp)),r2=mix(.5,vn(q*vec2(.30,1.1)+vec2(-e*.2,e*.35)+900.),Sm(1.2,.35,fp)),s=.6*r1+.4*r2,az=atan(d.x,-d.z)*57.2958,el=asin(clamp(d.y,-1.,1.))*57.2958;
+k=mix(vec3(.011,.023,.052),vec3(.062,.084,.168),clamp(.15+.75*fr+.35*(n-.5),0.,1.))+vec3(.038,.056,.095)*Sm(.52,.80,.6*r+.4*s)*(.35+.65*fr)+vec3(.055,.075,.135)*(s-.5)*(.45+.55*fr);
+vec3 M[5]=vec3[5](vec3(0.,-250.,152.),vec3(-181.,-200.,84.),vec3(181.,-200.,84.),vec3(340.,-60.,94.),vec3(10.,450.,124.));
+for(int i=0;i<5;i++){vec2 u=q-M[i].xy;float a=length(u)-M[i].z;k*=1.-(i==0?.6:.4)*exp(-max(a,0.)/55.);
+if(i<2){vec2 c1=M[i].xy-cameraPosition.xz;float L=length(c1)+.01;vec2 n1=c1/L;float al1=L-dot(cz,n1)-M[i].z*.8,pp=abs(dot(cz,vec2(-n1.y,n1.x)))+16.*(s-.5)+14.*(r-.5),rf=Sm(-5.,10.,al1)*exp(-max(al1,0.)/110.)*Sm(M[i].z*1.05,M[i].z*.45,pp);if(i==0)k*=1.-.62*rf;else k+=vec3(1.,.20,.03)*.34*rf*Sm(.50,.74,.7*s+.3*r);}
+float f=Sm(.30,.0,abs(fract(a*.06-e*.05+.5*r)-.5))*Sm(45.,2.,a)*Sm(-6.,2.,a);k+=vec3(.08,.12,.21)*f*(.3+r);k=mix(k,vec3(.069,.089,.200),.55*exp(-max(a,0.)/20.)*Sm(.3,.65,fb(u*.03+vec2(e*.02)+200.)));if(i==3)k+=vec3(.16,.13,.19)*.5*exp(-max(a,0.)/60.)*Sm(.45,.7,r);}
+float ga=(az-28.)/(1.8+.09*abs(el)),ge=(el+12.)/11.;k+=vec3(.42,.55,.85)*exp(-ga*ga)*exp(-ge*ge)*(.07+.75*Sm(.50,.72,s+.2*(r-.5)));
+k=mix(k,mix(HZ,vec3(.150,.064,.170),AG(az)),Sm(900.,4300.,V));`,'gl_Position.z=min(gl_Position.z,gl_Position.w*.999999);',{}),0)}
+g.u=t=>{e.value=t};return g}export function update(o,t){o.u&&o.u(t)}

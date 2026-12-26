@@ -31,7 +31,7 @@ addEventListener('unhandledrejection', (e) => pageErrors.push(String((e as Promi
 
 /** The original three.js runtime, wrapped in the engine contract (used by world-01/02). */
 function legacyEngine(): Engine {
-  const view = new WorldView(canvas);
+  const view = new WorldView(canvas, !capture);
   let state: WorldState | null = null;
   return {
     modes: ['follow', 'orbit', 'walk', 'overview'],
@@ -51,21 +51,21 @@ function legacyEngine(): Engine {
   };
 }
 
-/** Letterbox bars, fades and captions drawn over the canvas while a cutscene plays. */
-function cutsceneOverlay() {
+/**
+ * Letterbox bars and fades drawn over the canvas while a cutscene plays. Captions are sent to
+ * the viewer, which shows them below the picture so text never covers it.
+ */
+function cutsceneOverlay(onCaption: (text: string, style: string) => void) {
   const root = document.createElement('div');
-  root.style.cssText = 'position:fixed;inset:0;pointer-events:none;font-family:ui-serif,Georgia,serif;color:#f4f1ea;';
+  root.style.cssText = 'position:fixed;inset:0;pointer-events:none';
   root.innerHTML = `
     <div data-bar style="position:absolute;left:0;right:0;top:0;height:0;background:#000;transition:height .6s"></div>
     <div data-bar style="position:absolute;left:0;right:0;bottom:0;height:0;background:#000;transition:height .6s"></div>
-    <div data-fade style="position:absolute;inset:0;background:#000;opacity:0"></div>
-    <div data-title style="position:absolute;left:50%;transform:translateX(-50%);top:40%;text-align:center;font-size:clamp(22px,4vw,48px);letter-spacing:.12em;text-transform:uppercase;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .5s;padding:10px 28px;border-radius:14px;background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,0) 75%)"></div>
-    <div data-sub style="position:absolute;left:50%;transform:translateX(-50%);max-width:84%;bottom:15%;text-align:center;font-size:clamp(14px,2vw,22px);font-style:italic;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .5s;padding:8px 18px;border-radius:12px;background:rgba(6,7,12,.55);backdrop-filter:blur(6px) brightness(.75);-webkit-backdrop-filter:blur(6px) brightness(.75)"></div>`;
+    <div data-fade style="position:absolute;inset:0;background:#000;opacity:0"></div>`;
   document.body.append(root);
   const [top, bottom] = root.querySelectorAll<HTMLElement>('[data-bar]');
   const fade = root.querySelector<HTMLElement>('[data-fade]')!;
-  const title = root.querySelector<HTMLElement>('[data-title]')!;
-  const sub = root.querySelector<HTMLElement>('[data-sub]')!;
+  let shown = '';
   return {
     frame(cs: Cutscene | null, t: number) {
       const on = !!cs && t >= 0;
@@ -79,11 +79,9 @@ function cutsceneOverlay() {
       }
       fade.style.opacity = String(Math.max(0, Math.min(1, f)));
       const cap = (style: string) => (on ? (cs!.captions ?? []).find((c) => (c.style ?? 'subtitle') === style && t >= c.start && t <= c.end) : undefined);
-      const tc = cap('title'), sc = cap('subtitle');
-      if (tc) title.textContent = tc.text;
-      if (sc) sub.textContent = sc.text;
-      title.style.opacity = tc ? '1' : '0';
-      sub.style.opacity = sc ? '1' : '0';
+      const c = cap('title') ?? cap('subtitle');
+      const key = c ? `${c.style ?? 'subtitle'}|${c.text}` : '';
+      if (key !== shown) { shown = key; onCaption(c?.text ?? '', c?.style ?? 'subtitle'); }
     },
   };
 }
@@ -133,7 +131,8 @@ new ResizeObserver(fit).observe(document.body);
 (window as unknown as Record<string, unknown>).__hostReady = true;
 
 if (!capture) {
-  const overlay = cutsceneOverlay();
+  const post = (msg: unknown) => parent.postMessage({ nextup: true, ...(msg as object) }, '*');
+  const overlay = cutsceneOverlay((text, style) => post({ event: 'caption', text, style }));
   let overlayCut: Cutscene | null = null;
   const overlayLoop = () => {
     if (overlayCut) overlay.frame(overlayCut, engine.cutsceneTime?.() ?? -1);
@@ -145,7 +144,6 @@ if (!capture) {
   let started = false;
   let pendingCamera: [string, Pose | null] = ['follow', null];
 
-  const post = (msg: unknown) => parent.postMessage({ nextup: true, ...(msg as object) }, '*');
   addEventListener('message', async (e) => {
     const m = e.data;
     if (!m || !m.nextupCall) return;
@@ -186,7 +184,7 @@ if (!capture) {
   addEventListener('message', (e) => { if (e.data?.nextupCall && e.data.method === 'setCamera') walking = e.data.args[0] === 'walk'; });
   addEventListener('keydown', (e) => {
     if (walking && e.key !== 'Escape') return;
-    if ([' ', 'ArrowLeft', 'ArrowRight', 'Escape', 'f', 'o', 'k'].includes(e.key)) {
+    if ([' ', 'ArrowLeft', 'ArrowRight', 'Escape', 'f', 'o', 'k', 'v'].includes(e.key)) {
       e.preventDefault();
       post({ event: 'key', key: e.key });
     }
