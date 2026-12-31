@@ -77,6 +77,11 @@ export function renderEvent(ev: TimelineEvent, runId: string): HTMLElement | nul
     }
     case 'engine':
       return el(`<div class="banner engine"><b>⚙ Engine ${esc(ev.version)}${ev.from ? ` takes over from ${esc(ev.from)}` : ''} · ${fmtBytes(ev.bytes)}</b>${esc(ev.notes)}</div>`);
+    case 'keeper': {
+      const list = (items: string[]) => (items.length ? `<ul class="suggest">${items.map((x) => `<li>${x}</li>`).join('')}</ul>` : '');
+      const open = ev.threads.filter((t) => t.status === 'open').map((t) => esc(t.text));
+      return el(`<div class="msg keeper"><div class="who">Story Keeper</div><div>${esc(ev.note)}</div><details><summary>the story so far, and this moment on film</summary><div class="guide">${esc(ev.spine)}</div>${open.length ? `<div class="guide">Still open:</div>${list(open)}` : ''}<div class="guide"><b>Look:</b> ${esc(ev.look)}</div><div class="guide"><b>Sound:</b> ${esc(ev.sound)}</div></details></div>`);
+    }
     case 'system':
       return el(`<div class="msg system">${esc(ev.message)}</div>`);
   }
@@ -98,7 +103,7 @@ export class Feed {
       const ev = events[i];
       let block = this.turnEls.get(ev.turn);
       if (!block) {
-        block = el(`<div class="turn"><h3>${ev.turn === 0 ? 'Genesis' : `Turn ${ev.turn}`}</h3></div>`);
+        block = el(`<div class="turn" data-turn="${ev.turn}"><h3>${ev.turn === 0 ? 'Genesis' : `Turn ${ev.turn}`}</h3></div>`);
         block.querySelector('h3')!.addEventListener('click', () => this.onSeekTurn(ev.turn));
         this.root.append(block);
         this.turnEls.set(ev.turn, block);

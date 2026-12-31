@@ -42,7 +42,7 @@ export class Story {
       const html = part(ev);
       if (html) turns.set(ev.turn, (turns.get(ev.turn) ?? '') + html);
     }
-    const html = [...turns].map(([t, h]) => `<section class="s-turn"><h2>${t === 0 ? 'Opening' : `Turn ${t}`}</h2>${h}</section>`).join('')
+    const html = [...turns].map(([t, h]) => `<section class="s-turn" data-turn="${t}"><h2>${t === 0 ? 'Opening' : `Turn ${t}`}</h2>${h}</section>`).join('')
       || '<p class="s-none">Press play to begin, or Latest to jump to the newest moment.</p>';
     if (html === this.key) return;
     this.key = html;

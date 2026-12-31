@@ -5,6 +5,7 @@ import { Hud } from './ui/hud';
 import { Story, esc, rollText } from './ui/story';
 import { gameFromEvents } from '../../shared/game';
 import { snapshot, type Snapshot } from './model';
+import { MOVIES } from './movies';
 import { TIERS, THREE_TIERS, fmtBytes, fmtTier } from '../../shared/ladder';
 import type { RunInfo, TimelineEvent, WorldState } from '../../shared/types';
 import type { Cutscene } from '../../shared/cutscene';
@@ -127,7 +128,7 @@ function startViewer() {
     const sel = $<HTMLSelectElement>('#run');
     sel.innerHTML = runs.map((r) => `<option value="${r.id}">${r.id} · ${r.turnsCompleted}/${r.maxTurns} · ${r.status}</option>`).join('');
     $('#empty').hidden = runs.length > 0;
-    const want = params.get('run') ?? runs[0]?.id;
+    const want = params.get('run') ?? (runs.find((r) => r.mode !== 'words') ?? runs[0])?.id; // open on a world with pictures
     if (want) { sel.value = want; await openRun(want); }
     sel.onchange = () => {
       history.replaceState(null, '', `?run=${sel.value}`);
@@ -169,16 +170,30 @@ function startViewer() {
     const [info, evs] = await Promise.all([getInfo(id), getTimeline(id), loadRecuts(id)]);
     run = info;
     events = evs.map((e) => (e.type === 'cutscene' && recuts[e.turn] ? { ...e, cutscene: filmOf(e) } : e));
-    $('#premise').textContent = info.premise;
+    // Words-only runs have no picture and no playback: the whole story is one page to read.
+    const words = info.mode === 'words';
+    document.body.classList.toggle('words', words);
+    $('#premise').textContent = info.premise || (words ? 'A story told in words only' : '');
+    const film = MOVIES[id];
+    const movie = $<HTMLAnchorElement>('#movie');
+    movie.hidden = !film?.youtube;
+    if (film?.youtube) { movie.href = film.youtube; movie.title = `${film.title} (${film.minutes} minutes, on YouTube)`; }
     $('#ladder').hidden = info.mode !== 'ladder' && info.mode !== 'tiered';
     feed.clear();
     hud.reset();
     $('#cutopt').hidden = !info.gameMaster;
-    $('[data-tab="game"]').hidden = !info.gameMaster;
+    $('[data-tab="game"]').hidden = !info.gameMaster || words;
     setTab('story');
     renderTicks();
     // A live run opens at the present; a finished one opens at its beginning.
-    await seek(info.status === 'running' ? events.length : 0, false);
+    await seek(info.status === 'running' || words ? events.length : 0, false);
+    const jump = $<HTMLSelectElement>('#jump');
+    jump.hidden = !words;
+    if (words) {
+      const turns = [...new Set(events.map((e) => e.turn))];
+      jump.innerHTML = turns.map((t) => `<option value="${t}">${t === 0 ? 'Opening' : `Turn ${t}`}</option>`).join('');
+      $('#story').scrollTop = 0;
+    }
     updateStatus();
     if (info.status === 'running') pollTimer = window.setInterval(poll, 2000);
   }
@@ -360,7 +375,7 @@ function startViewer() {
     story.show(events, cursor);
     $('#last').classList.toggle('behind', cursor < events.length);
     updateLine();
-    if (!run) return;
+    if (!run || run.mode === 'words') { seekToken++; return; }
     if (run.gameMaster) {
       const count = hud.render(gameFromEvents(events, cursor), animate);
       if (!count) $('#hud').innerHTML = '<p class="s-none">Nothing to track yet. The Game Master adds goals, items and meters as the story earns them.</p>';
@@ -433,6 +448,7 @@ function startViewer() {
   feed.onPlayCutscene = replayCut;
   story.onPlayCutscene = replayCut;
   feed.onSeekTurn = (t) => {
+    if (run?.mode === 'words') return;
     pause();
     const i = events.findIndex((e) => e.turn > t);
     seek(i < 0 ? events.length : i, false);
@@ -485,10 +501,28 @@ function startViewer() {
       $(`#${t.getAttribute('aria-controls')}`).hidden = !on;
       if (on) t.classList.remove('news');
     }
+    if (run?.mode === 'words') { toTurn(Number($<HTMLSelectElement>('#jump').value)); return; }
     if (name === 'story') story.toLatest();
     if (name === 'agents') $('#feed').scrollTop = $('#feed').scrollHeight;
   }
   tabs.forEach((t) => (t.onclick = () => setTab(t.dataset.tab!)));
+
+  // Words-only runs: the turn picker moves the open tab, and follows along as you scroll.
+  const jumpSel = $<HTMLSelectElement>('#jump');
+  const wordsPane = () => $(tab === 'agents' ? '#feed' : '#story');
+  function toTurn(t: number) {
+    const pane = wordsPane();
+    const at = pane.querySelector<HTMLElement>(`[data-turn="${t}"]`);
+    if (at) pane.scrollTop = t === 0 ? 0 : at.offsetTop - pane.offsetTop - 12;
+  }
+  jumpSel.onchange = () => toTurn(Number(jumpSel.value));
+  for (const id of ['#story', '#feed']) $(id).addEventListener('scroll', () => {
+    const pane = wordsPane();
+    if (run?.mode !== 'words' || pane.id !== id.slice(1)) return;
+    let now = '0';
+    for (const s of pane.querySelectorAll<HTMLElement>('[data-turn]')) { if (s.offsetTop - pane.offsetTop > pane.scrollTop + 60) break; now = s.dataset.turn!; }
+    jumpSel.value = now;
+  }, { passive: true });
 
   const wideBtn = $('#wide');
   wideBtn.onclick = () => {
@@ -512,7 +546,7 @@ function startViewer() {
   };
   stage.onKey = handleKey;
   addEventListener('keydown', (e) => {
-    if (['SELECT', 'INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) return;
+    if (['SELECT', 'INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName) || run?.mode === 'words') return;
     if ([' ', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
     handleKey(e.key);
   });

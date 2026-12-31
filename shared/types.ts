@@ -229,6 +229,20 @@ export interface ReviewerEvent {
   ts: string;
 }
 
+/** Words-only runs: the Story Keeper's memory of the story, and how this moment would look on film. */
+export interface KeeperEvent {
+  turn: number;
+  type: 'keeper';
+  note: string;
+  spine: string;
+  threads: { id: string; text: string; since: number; status: 'open' | 'paid' | 'dropped' }[];
+  people: { name: string; looks: string; voice: string; wants: string }[];
+  look: string;
+  sound: string;
+  filmWorthy: number;
+  ts: string;
+}
+
 /** Ladder runs: the world's size budget moved to a new tier. */
 export interface BudgetEvent {
   turn: number;
@@ -272,7 +286,7 @@ export interface SystemEvent {
 
 export type TimelineEvent =
   | PlayerEvent | NarratorEvent | BuilderEvent | RenderEvent | DesignerEvent | SystemEvent
-  | BudgetEvent | EngineerEvent | EngineEvent | ReviewerEvent | GameMasterEvent | CutsceneEvent;
+  | BudgetEvent | EngineerEvent | EngineEvent | ReviewerEvent | GameMasterEvent | CutsceneEvent | KeeperEvent;
 
 export interface RunInfo {
   id: string;
@@ -283,7 +297,7 @@ export interface RunInfo {
   /** Designer + polish pass every N turns (0 = no designer). Absent = 0. */
   designEvery?: number;
   /** 'ladder' runs use swappable engines and a growing budget; absent = legacy three.js runtime. */
-  mode?: 'ladder' | 'tiered';
+  mode?: 'ladder' | 'tiered' | 'words'; // 'words' = story only, nothing built
   engine?: string;
   tier?: number;
   status: 'running' | 'complete' | 'failed' | 'stopped';

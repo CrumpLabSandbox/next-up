@@ -18,6 +18,7 @@
         <h1>next&#8209;up</h1>
         <select id="run" aria-label="Run"></select>
         <span id="premise"></span>
+        <a id="movie" target="_blank" rel="noopener" hidden>&#9654;&#xFE0E; Watch the movie</a>
         <span id="ladder" hidden>
           <span id="engine" class="badge">engine –</span>
           <span id="budget" title="World budget (log scale): engine + world data, against the unlocked tier">
@@ -48,6 +49,7 @@
             <button role="tab" data-tab="story" aria-controls="story">Story</button>
             <button role="tab" data-tab="game" aria-controls="hud" hidden>Game</button>
             <button role="tab" data-tab="agents" aria-controls="feed">Agents</button>
+            <select id="jump" aria-label="Jump to a turn" hidden></select>
           </nav>
           <div id="story" class="pane" role="tabpanel"></div>
           <div id="hud" class="pane" role="tabpanel"></div>
